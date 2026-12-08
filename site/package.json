@@ -1,0 +1,31 @@
+{
+  "name": "music-site",
+  "private": true,
+  "type": "module",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^24.0.0",
+      "onFail": "download"
+    }
+  },
+  "scripts": {
+    "dev": "vite --port 4110 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --port 4111 --strictPort",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "screens": "node scripts/screens.ts",
+    "guide": "node scripts/build-guide.ts",
+    "examples": "node scripts/example-songs.ts"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "@types/sanitize-html": "2.16.2",
+    "playwright-core": "1.64.1",
+    "sanitize-html": "2.18.1",
+    "typescript": "7.0.2",
+    "vite": "8.3.5",
+    "vitest": "5.0.5"
+  }
+}

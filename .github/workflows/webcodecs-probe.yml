@@ -1,0 +1,46 @@
+# Which video and sound encoders Electron offers WebCodecs on GitHub's Ubuntu and Windows (the Mac's is probed on this
+# Mac: app/scripts/probe-webcodecs.ts), before the lyric video is built on them (the encoder
+# first, on all three systems). Started by hand only; a couple of minutes each.
+name: WebCodecs probe
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: pnpm, the version this Mac uses
+        run: corepack enable && corepack prepare pnpm@12.4.1 --activate
+
+      - name: The app's packages
+        working-directory: app
+        run: pnpm install --frozen-lockfile
+
+      - name: The probe on a virtual screen (Ubuntu)
+        if: runner.os == 'Linux'
+        working-directory: app
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q xvfb
+          xvfb-run -a pnpm exec electron --no-sandbox scripts/webcodecs-probe/main.cjs | tee probe.txt
+
+      - name: The probe (Windows)
+        if: runner.os == 'Windows'
+        working-directory: app
+        run: pnpm exec electron scripts/webcodecs-probe/main.cjs | Tee-Object -FilePath probe.txt
+
+      - name: What it found
+        working-directory: app
+        shell: bash
+        run: grep '^WEBCODECS ' probe.txt

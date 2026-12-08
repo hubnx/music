@@ -1,0 +1,140 @@
+# A Windows copy installed from the website, updated to this version as electron-updater updates it: the released
+# installer (by default 0.1.44, the last named Songbrew) installed silently, then this version's installer run with
+# the updater's own arguments (--updated /S). Checks the program stays in %LOCALAPPDATA%\Programs\songbrew (electron-
+# builder names that folder after package.json's name, which stays), now as hubnx-music.exe with no Songbrew.exe or
+# second uninstall entry left behind, the shortcuts renamed, the data folder
+# (%APPDATA%\Songbrew: Python, ACE-Step, the models) untouched, and on its first open the default songs folder moved
+# from Music\Songbrew to Music\hubnx Music (app/electron/paths.ts; the rename, 2026-11-19). No card here, so the app
+# stops at its setup screen, as a computer without one does. Started by hand only; Windows minutes count twice against
+# the free plan's:
+#   gh workflow run windows-update.yml -f version=<app/package.json's> [-f from=<a released version>]
+#   gh run download <run> -D local/update-check/windows-<run>
+name: Windows update
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version in app/package.json, which the new installer carries (0.1.45)
+        required: true
+      from:
+        description: The released version installed first, from the website
+        default: "0.1.44"
+
+env:
+  VERSION: ${{ inputs.version }}
+  FROM: ${{ inputs.from }}
+
+jobs:
+  update:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: The versions asked for
+        run: |
+          foreach ($asked in @($env:VERSION, $env:FROM)) { if ($asked -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw "not a version: $asked" } }
+          $app = (Get-Content app/package.json -Raw | ConvertFrom-Json).version
+          if ($app -ne $env:VERSION) { throw "app/package.json says $app, not $env:VERSION" }
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: pnpm, the version this Mac uses
+        run: corepack enable; corepack prepare pnpm@12.4.1 --activate
+
+      - name: The app's packages
+        working-directory: app
+        run: pnpm install --frozen-lockfile
+
+      - name: uv, the version the app carries, where the packaging looks for it
+        run: |
+          $env:UV_UNMANAGED_INSTALL = "$PWD\local\tools"
+          $version = (Get-Content engine/uv-version.txt -Raw).Trim()
+          Invoke-RestMethod "https://astral.sh/uv/$version/install.ps1" | Invoke-Expression
+          & local\tools\uv.exe --version
+
+      - name: This version's installer
+        working-directory: app
+        run: |
+          pnpm build
+          if ($LASTEXITCODE -ne 0) { throw 'the build failed' }
+          pnpm exec node scripts/package.ts win-x64
+          if ($LASTEXITCODE -ne 0) { throw 'the packaging failed' }
+          Get-ChildItem ../local/release/win-x64/*.exe | Format-Table Name, Length
+
+      - name: The released version, installed from the website as a person installs it
+        run: |
+          # Releases before 0.1.45 were named Songbrew (app/scripts/release-files.ts › STEM).
+          $released = "$env:RUNNER_TEMP\released-setup.exe"
+          try { Invoke-WebRequest "https://music.hubnx.com/download/hubnx-Music-Setup-$env:FROM.exe" -OutFile $released }
+          catch { Invoke-WebRequest "https://music.hubnx.com/download/Songbrew-Setup-$env:FROM.exe" -OutFile $released }
+          Start-Process $released -ArgumentList '/S' -Wait
+          $programs = "$env:LOCALAPPDATA\Programs"
+          Get-ChildItem $programs | Format-Table Name
+          # What a used copy has: the data folder with its downloads, and songs in the default folder.
+          New-Item -ItemType Directory -Force "$env:APPDATA\Songbrew\models" | Out-Null
+          Set-Content "$env:APPDATA\Songbrew\models\weights" '14 GB of them'
+          $music = [Environment]::GetFolderPath('MyMusic')
+          New-Item -ItemType Directory -Force "$music\Songbrew" | Out-Null
+          Set-Content "$music\Songbrew\A song.flac" 'a song'
+
+      - name: This version's installer, run as the updater runs it
+        run: |
+          $installer = Get-ChildItem local/release/win-x64/*-Setup-$env:VERSION.exe | Select-Object -First 1
+          Start-Process $installer.FullName -ArgumentList '--updated', '/S' -Wait
+          $programs = "$env:LOCALAPPDATA\Programs"
+          Get-ChildItem $programs | Format-Table Name
+          Get-ChildItem "$programs\songbrew" -Filter *.exe | Format-Table Name
+          if (-not (Test-Path "$programs\songbrew\hubnx-music.exe")) { throw 'no songbrew\hubnx-music.exe' }
+          if (Test-Path "$programs\songbrew\Songbrew.exe") { throw 'Songbrew.exe is left beside it' }
+          $others = Get-ChildItem $programs -Directory | Where-Object { $_.Name -like 'hubnx*' }
+          if ($others) { throw "a second program folder: $($others.Name -join ', ')" }
+          $entries = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' |
+            ForEach-Object { Get-ItemProperty $_.PSPath } | Where-Object { $_.DisplayName -match 'Songbrew|hubnx Music' }
+          $entries | Format-Table DisplayName, DisplayVersion, InstallLocation
+          # electron-builder's entry reads "<product name> <version>"; one only, the earlier one gone.
+          if (@($entries).Count -ne 1 -or $entries.DisplayName -notlike 'hubnx Music*') {
+            throw "uninstall entries: $(@($entries | ForEach-Object { $_.DisplayName }) -join '; ')"
+          }
+          $menu = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs"
+          $desktop = [Environment]::GetFolderPath('Desktop')
+          Get-ChildItem $menu, $desktop -Filter *.lnk | Format-Table Name, DirectoryName
+          if (-not (Test-Path "$menu\hubnx Music.lnk")) { throw 'no hubnx Music shortcut in Start' }
+          if ((Test-Path "$menu\Songbrew.lnk") -or (Test-Path "$desktop\Songbrew.lnk")) { throw 'a Songbrew shortcut is left' }
+          if ((Get-Content "$env:APPDATA\Songbrew\models\weights") -ne '14 GB of them') { throw 'the data folder changed' }
+
+      - name: Its first open moves the default songs folder and keeps the data folder
+        run: |
+          $app = Start-Process "$env:LOCALAPPDATA\Programs\songbrew\hubnx-music.exe" -PassThru
+          Start-Sleep -Seconds 25
+          $window = (Get-Process hubnx-music -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle } | Select-Object -First 1).MainWindowTitle
+          Get-Process hubnx-music -ErrorAction SilentlyContinue | Stop-Process -Force
+          if ($window -ne 'hubnx Music') { throw "the window says '$window'" }
+          $music = [Environment]::GetFolderPath('MyMusic')
+          Get-ChildItem $music | Format-Table Name
+          if ((Get-Content "$music\hubnx Music\A song.flac") -ne 'a song') { throw 'the song did not move to Music\hubnx Music' }
+          if (Test-Path "$music\Songbrew") { throw 'Music\Songbrew is still there' }
+          if ((Get-Content "$env:APPDATA\Songbrew\models\weights") -ne '14 GB of them') { throw 'the data folder changed' }
+          if (Test-Path "$env:APPDATA\hubnx Music") { throw "a second data folder, $env:APPDATA\hubnx Music, appeared" }
+          Get-ChildItem "$env:APPDATA\Songbrew" | Format-Table Name
+          "the update and the first open passed"
+
+      - name: What the check saw
+        if: always()
+        continue-on-error: true # the free plan's artifact storage can be full; the run's log holds what was checked
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-update-${{ inputs.from }}-to-${{ inputs.version }}
+          path: ~/AppData/Roaming/Songbrew/logs
+          if-no-files-found: ignore
+          retention-days: 14

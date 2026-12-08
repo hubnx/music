@@ -1,0 +1,9 @@
+# What runs make (songs, logs) stays on the computer that made it, out of git; the guide's source
+# (local/guide/, published on Hub Nexus) is the one folder there that is kept.
+local/*
+!local/guide/
+.DS_Store
+# Installed and built, never written by hand.
+node_modules/
+dist/
+__pycache__/

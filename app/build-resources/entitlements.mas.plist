@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The Mac App Store's copy (scripts/package.ts › mas): Apple's sandbox, with what Songbrew needs of it. Electron's
+     processes talk through the app group; the network fetches the models and sends feedback; songs go to Music ›
+     Songbrew, or a folder the person picks, kept by a bookmark. The store's identifiers come from the provisioning
+     profile, which the signing adds. Send to your phone listens on the home network while the person shares
+     (network.server; its security design: electron/phone-server.ts). -->
+<plist version="1.0">
+<dict>
+  <key>com.apple.security.app-sandbox</key>
+  <true/>
+  <key>com.apple.security.application-groups</key>
+  <array>
+    <string>HK389YH5KK.com.hubnx.music</string>
+  </array>
+  <key>com.apple.security.network.client</key>
+  <true/>
+  <key>com.apple.security.network.server</key>
+  <true/>
+  <key>com.apple.security.files.user-selected.read-write</key>
+  <true/>
+  <key>com.apple.security.files.bookmarks.app-scope</key>
+  <true/>
+  <key>com.apple.security.assets.music.read-write</key>
+  <true/>
+</dict>
+</plist>

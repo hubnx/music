@@ -1,0 +1,560 @@
+/* One look for every page; the colors, light and dark, are the app's (music/brand/colors.css). */
+@import "../../app/scripts/licenses/licenses.css"; /* /licenses/'s list, shared with the app */
+@import "../../brand/colors.css";
+
+:root {
+  --radius: 12px;
+  --gap: 20px;
+  --side: 24px;
+  --width: 1080px;
+}
+
+@media (max-width: 600px) {
+  :root {
+    --side: 16px;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Rules below set display on classes, which would otherwise beat the hidden attribute. */
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+a {
+  color: var(--accent-text);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* A no-break space: an ordinary one vanishes when the link is a flex or grid box (typing's styles.css). */
+a[target="_blank"]::after {
+  content: "\00a0↗";
+  font-size: 0.8em;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Header, page and footer share one width, centered, so their edges line up. */
+.site-header,
+main,
+.site-footer {
+  width: min(var(--width), 100% - 2 * var(--side));
+  margin-inline: auto;
+}
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 24px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand-lockup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding-block: 8px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  font-size: 1.15rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.brand img {
+  display: block;
+}
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+
+.site-nav a {
+  padding-block: 10px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.site-nav a:hover {
+  color: var(--accent-text);
+}
+
+main {
+  padding-bottom: 56px;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+}
+
+/* The opening: a centered stack, every line centered. */
+.hero {
+  padding-block: 56px 8px;
+  text-align: center;
+}
+
+.hero h1 {
+  max-width: 20ch;
+  margin: 0 auto 16px;
+  font-size: clamp(2rem, 1.3rem + 3vw, 3.1rem);
+}
+
+.lead {
+  font-size: 1.15rem;
+  color: var(--muted);
+}
+
+.hero .lead {
+  max-width: 40em;
+  margin: 0 auto;
+}
+
+.part {
+  padding-top: 56px;
+}
+
+.part > h2 {
+  margin: 0 0 20px;
+  font-size: 1.6rem;
+}
+
+.cards {
+  display: grid;
+  gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 760px) {
+  .cards.three {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* The three downloads side by side only where each button's words fit on one line; stacked below. */
+@media (min-width: 960px) {
+  .cards.downloads {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* The example songs: as many to a row as fit at a player's comfortable width, each player the card's width. */
+.cards.examples {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+
+.example {
+  margin: 0;
+  display: grid;
+  gap: 12px;
+  align-content: space-between;
+}
+
+/* The title, then the style on a line of its own: every card the same shape, whatever the style's length. */
+.example figcaption {
+  display: grid;
+  gap: 2px;
+}
+
+.example audio {
+  width: 100%;
+}
+
+#examples > p {
+  margin: -8px 0 20px;
+}
+
+.card {
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.card h3 {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+}
+
+.card p {
+  margin: 0;
+}
+
+/* Each download card's rows share their heights with the cards beside it, so the buttons line up
+   however long a list is. */
+.download {
+  display: grid;
+  grid-row: span 6;
+  grid-template-rows: subgrid;
+  row-gap: 12px;
+}
+
+.download h3 {
+  margin: 0;
+}
+
+.download.for-you {
+  border-color: var(--accent);
+}
+
+.yours {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--selected);
+  color: var(--accent-text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.needs {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 48px;
+  padding: 10px 20px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button:hover {
+  background: var(--accent-hover);
+}
+
+.file,
+.first-open,
+.note,
+.muted {
+  color: var(--muted);
+}
+
+.file,
+.first-open {
+  font-size: 0.9rem;
+}
+
+.note {
+  margin: 16px 0 0;
+}
+
+.steps .card h3 {
+  font-size: 1.15rem;
+}
+
+.questions {
+  display: grid;
+  gap: 8px 48px;
+}
+
+@media (min-width: 760px) {
+  .questions {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.questions h3 {
+  margin: 16px 0 6px;
+  font-size: 1.1rem;
+}
+
+.questions p {
+  margin: 0;
+}
+
+.more p {
+  margin: 0;
+}
+
+.more p + p {
+  margin-top: 8px;
+}
+
+/* Pages of reading: one column at a readable width, centered. */
+.document {
+  max-width: 720px;
+  margin: 0 auto;
+  padding-top: 40px;
+}
+
+.document h1 {
+  margin: 0 0 12px;
+  font-size: 2.2rem;
+}
+
+.document h2 {
+  margin: 32px 0 8px;
+  font-size: 1.35rem;
+}
+
+.document li + li,
+.document li > ul {
+  margin-top: 8px;
+}
+
+.address {
+  user-select: all;
+}
+
+code {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  font: 0.88em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 20px;
+  padding-block: 16px 32px;
+  border-top: 1px solid var(--line);
+}
+
+.site-footer a {
+  padding-block: 10px;
+  color: var(--muted);
+}
+
+/* Four links don't fit one line on a phone: two by two, rather than one left alone on a second line. */
+@media (max-width: 480px) {
+  .site-footer {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-items: center;
+    column-gap: 32px;
+  }
+}
+
+/* The feedback form (src/feedback-form.ts): the app's fields, at the page's reading width. */
+.feedback-form {
+  display: grid;
+  gap: 16px;
+  margin: 24px 0 8px;
+}
+
+.feedback-form .field {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.feedback-form legend,
+.feedback-form label {
+  padding: 0;
+  font-weight: 600;
+}
+
+.feedback-form .choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+}
+
+.feedback-form .choice input {
+  margin: 0; /* flush with the labels above and below */
+}
+
+.feedback-form textarea,
+.feedback-form input[type="email"] {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--input);
+  color: var(--text);
+  font: inherit;
+}
+
+.feedback-form .form-message {
+  margin: 0;
+}
+
+.feedback-form .form-message:empty {
+  display: none;
+}
+
+/* The page's one action as a button, not a link: the site's .button look, without a button's own. */
+button.button {
+  justify-self: start;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* The guide (guide-pages.ts): the contents list, the page's place in it, and the way on. */
+.guide-contents {
+  padding-left: 1.5em;
+}
+
+.guide-contents li {
+  margin-bottom: 14px;
+}
+
+.guide-contents li span {
+  display: block;
+  opacity: 0.8;
+}
+
+.guide-crumb {
+  margin-bottom: 4px;
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+.guide-article img {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid rgb(128 128 128 / 0.3);
+  border-radius: 8px;
+}
+
+.guide-pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 40px;
+}
+
+.guide-pager a {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 1px solid rgb(128 128 128 / 0.4);
+  border-radius: 10px;
+  text-decoration: none;
+}
+
+.guide-pager a span {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.guide-pager .guide-next {
+  grid-column: 2;
+  text-align: right;
+}
+
+@media (max-width: 600px) {
+  .guide-pager {
+    grid-template-columns: 1fr;
+  }
+
+  .guide-pager .guide-next {
+    grid-column: 1;
+  }
+}
+
+/* /suno-alternative/'s comparison: three short columns that fit a phone without scrolling sideways; ours shaded. */
+.compare-wrap {
+  overflow-x: auto;
+}
+
+.compare {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.compare th,
+.compare td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.compare thead th {
+  border-bottom: 2px solid var(--line-strong);
+}
+
+.compare tbody th {
+  font-weight: 600;
+}
+
+.compare td:last-child,
+.compare thead th:last-child {
+  background: var(--surface);
+}
+
+@media (max-width: 600px) {
+  .compare {
+    font-size: 0.875rem;
+  }
+
+  .compare th,
+  .compare td {
+    padding: 8px 6px;
+  }
+}
+
+/* A page's main action and its second choice, side by side, wrapping on a phone. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin: 24px 0 0;
+}
+
+/* A reading page's questions stay in its one column. */
+.document .questions {
+  grid-template-columns: 1fr;
+}

@@ -1,0 +1,68 @@
+# The lyrics filter's French list (engine/music_engine/lyrics_filter.py): one term a line, lower case or
+# as written. From the List of Dirty, Naughty, Obscene, and Otherwise Bad Words at commit 5faf2ba42d7b1c0977169ec3611df25a3c08eb13
+# (https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words, CC BY 4.0), changed:
+# entries whose everyday meaning would cut innocent lines taken out, and some added (README.md).
+bander
+bigornette
+bite
+bitte
+bloblos
+brackmard
+branlage
+branler
+branlette
+branleur
+branleuse
+brouter le cresson
+chiasse
+chier
+chiottes
+clito
+clitoris
+connard
+connasse
+conne
+couilles
+cramouille
+enculer
+enculeur
+enculeurs
+enculé
+enculée
+enculées
+enculés
+enfoiré
+enfoirée
+fille de pute
+fils de pute
+foutre
+gouine
+grogniasse
+la putain de ta mère
+MALPT
+merde
+merdeuse
+merdeux
+ménage à trois
+negro
+nique
+nique ta mère
+nique ta race
+niquer
+nègre
+palucher
+pisser
+pouffiasse
+putain
+pute
+pédé
+sac à foutre
+sac à merde
+salaud
+salope
+tapette
+teuch
+tringler
+troncher
+trou du cul
+étron

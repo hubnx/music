@@ -1,0 +1,37 @@
+{
+  "name": "songbrew",
+  "version": "0.1.49",
+  "private": true,
+  "type": "module",
+  "main": "dist/electron/main.cjs",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^24.0.0",
+      "onFail": "download"
+    }
+  },
+  "scripts": {
+    "build": "vite build && vite build -c electron/vite.config.ts --mode main && vite build -c electron/vite.config.ts --mode preload && node scripts/app-notices.ts",
+    "dev": "pnpm build && node scripts/start.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "screens": "pnpm build && node scripts/screens.ts",
+    "package": "node scripts/package.ts"
+  },
+  "devDependencies": {
+    "@breezystack/lamejs": "1.2.7",
+    "@types/node": "26.6.6",
+    "electron": "45.2.1",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.64.1",
+    "typescript": "7.0.2",
+    "vite": "8.3.5",
+    "vitest": "5.0.5"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11",
+    "mediabunny": "1.65.2",
+    "uqr": "0.1.3"
+  }
+}

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- The window loads only its own files; songs play through song:// (electron/main.ts). -->
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src song: %EXAMPLES_URL%; connect-src song:; object-src 'none'; base-uri 'none'; form-action 'none'" />
+    <title></title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./main.ts"></script>
+  </head>
+  <body>
+    <header class="top-bar">
+      <div class="top-bar-inner">
+        <span class="app-title">
+          <img id="app-icon" alt="" width="22" height="22" />
+          <span class="app-name" id="app-name"></span>
+        </span>
+        <button type="button" class="quiet" id="open-settings"></button>
+      </div>
+    </header>
+    <div class="top-notice" id="update-notice" role="status" hidden></div>
+    <div class="top-notice" id="check-in" role="status" hidden></div>
+    <div class="top-notice" id="phone-notice" role="status" hidden></div>
+    <main id="screen"></main>
+    <footer class="player-bar" id="player" aria-label="Player" hidden></footer>
+    <dialog id="settings" aria-labelledby="settings-heading"></dialog>
+    <dialog id="feedback" aria-labelledby="feedback-heading"></dialog>
+    <dialog id="video" aria-labelledby="video-heading"></dialog>
+    <dialog id="phone" aria-labelledby="phone-heading"></dialog>
+  </body>
+</html>

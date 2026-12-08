@@ -1,0 +1,49 @@
+# The lyrics filter's Spanish list (engine/music_engine/lyrics_filter.py): one term a line, lower case or
+# as written. From the List of Dirty, Naughty, Obscene, and Otherwise Bad Words at commit 5faf2ba42d7b1c0977169ec3611df25a3c08eb13
+# (https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words, CC BY 4.0), changed:
+# entries whose everyday meaning would cut innocent lines taken out, and some added (README.md).
+bastardo
+Bollera
+cabrones
+Cabrón
+chingada
+chingado
+chingar
+Chupapollas
+Concha de tu madre
+Coño
+follada
+follado
+Follador
+follando
+Follar
+Gilipollas
+Hacer una paja
+Hija de puta
+Hijaputa
+Hijo de puta
+Hijoputa
+Jilipollas
+joder
+jodida
+jodido
+Lameculos
+Mamada
+Marica
+Mariconazo
+maricones
+Maricón
+Mierda
+pendeja
+Pendejo
+Prostituta
+Puta
+puto
+Ramera
+Semen
+Sexo
+Sexo oral
+Soplapollas
+Tetas grandes
+Verga
+vete a la mierda

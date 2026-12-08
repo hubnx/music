@@ -1,0 +1,255 @@
+/* Send to your phone's page: the window's colors, light and dark (music/brand/colors.css), at a phone's width first,
+   with touch targets at least 48px high. */
+@import "../../../brand/colors.css";
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+main,
+.brand {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+main {
+  padding-bottom: 48px;
+}
+
+/* The app's name and icon, small, at the top of every view. */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 14px;
+  padding-bottom: 10px;
+  font-weight: 600;
+}
+
+.brand img {
+  border-radius: 5px;
+}
+
+h1 {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+p {
+  margin: 0 0 12px;
+}
+
+a {
+  color: var(--accent-text);
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.notice {
+  padding: 12px 14px;
+  border: 1px solid var(--notice-line);
+  border-radius: 12px;
+  background: var(--notice-background);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  margin-bottom: 4px;
+  text-decoration: none;
+}
+
+/* The songs: one full-width row each, the title over its length and date. */
+.song-list {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.song-row {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 64px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.song-row:active {
+  background: var(--hover);
+}
+
+.song-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.song-meta {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+audio {
+  display: block;
+  width: 100%;
+  margin: 8px 0 16px;
+}
+
+button,
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--button);
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+}
+
+.button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* The MP3 and the video side by side, each box the same size whether it's a button, its progress or its Save link,
+   each line under its own box, and where saved files go under both; one above the other on the narrowest phones. */
+.saves {
+  display: grid;
+  grid-template-areas: "mp3 video" "mp3-said video-said" "where where";
+  grid-template-columns: 1fr 1fr;
+  column-gap: 12px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 359px) {
+  .saves {
+    grid-template-areas: "mp3" "mp3-said" "video" "video-said" "where";
+    grid-template-columns: 1fr;
+  }
+}
+
+.save-mp3 {
+  grid-area: mp3;
+}
+
+.save-video {
+  grid-area: video;
+}
+
+.save-said-mp3 {
+  grid-area: mp3-said;
+}
+
+.save-said-video {
+  grid-area: video-said;
+}
+
+.save-said,
+.where-saved {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+}
+
+/* Under its box, centered as the box's own words are. */
+.save-said {
+  text-align: center;
+}
+
+.where-saved {
+  grid-area: where;
+}
+
+/* The lyrics, lit as the window lights them: the line sung marked by color and a bar, never bold. */
+.lyrics {
+  line-height: 1.6;
+}
+
+.lyrics-part {
+  margin: 18px 0 4px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.lyrics > .lyrics-part:first-child {
+  margin-top: 0;
+}
+
+.lyrics-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.lyrics-line {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lyrics-line.timed {
+  display: block;
+  width: auto;
+  min-height: 44px;
+  margin-left: -8px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  text-align: start;
+}
+
+.now-sung .lyrics-line {
+  background: var(--selected);
+  box-shadow: inset 3px 0 0 var(--accent);
+  color: var(--accent-text);
+}
+
+.line-mark {
+  flex: none;
+  color: var(--danger);
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.lyrics-row.not-sung .lyrics-line {
+  color: var(--muted);
+}

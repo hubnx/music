@@ -1,0 +1,108 @@
+# Songbrew's Linux packages opened as a desktop opens them, on GitHub's Ubuntu 24.04 (docs/features/
+# distribution.md › Linux). The packages are built here as this Mac builds them for a release
+# (app/scripts/package.ts linux-x64). Then the .deb is installed by apt, with its AppArmor profile, and its
+# copy opened as the signed-in user with Chromium's sandbox on: what it carries is checked, and setup is
+# refused, as this machine has no graphics card (setup and a song are checked on a rented card:
+# engine/check_linux_app.py). The AppImage is mounted through FUSE, as a desktop runs it, and opened to its
+# first screen; where Ubuntu 24.04 forbids its sandbox, its launcher runs it without.
+# Started by hand only (`gh workflow run linux-packages.yml -f version=<app/package.json's>`), never by
+# a push: its minutes count against the organization's free monthly minutes, whose $0 limit stops a run
+# past them.
+name: Linux packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version in app/package.json, which the packages carry (0.1.20)
+      upgrade-from:
+        description: A released version whose .deb apt installs first, so the new one is checked as an upgrade (0.1.44, the last named Songbrew)
+        default: ""
+        required: true
+
+env:
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: The version asked for is the app's
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not a version: $VERSION"; exit 1; }
+          app=$(jq -r .version app/package.json)
+          [ "$app" = "$VERSION" ] || { echo "app/package.json says $app, not $VERSION"; exit 1; }
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: pnpm, the version this Mac uses
+        run: corepack enable && corepack prepare pnpm@12.4.1 --activate
+
+      - name: The app's packages
+        working-directory: app
+        run: pnpm install --frozen-lockfile
+
+      - name: uv, the version the app carries, where the packaging looks for it
+        run: |
+          curl -LsSf "https://astral.sh/uv/$(cat engine/uv-version.txt)/install.sh" | env UV_UNMANAGED_INSTALL="$PWD/local/tools" sh
+          local/tools/uv --version
+
+      - name: The packages
+        working-directory: app
+        run: |
+          pnpm build
+          pnpm exec node scripts/package.ts linux-x64
+          ls -la ../local/release/linux-x64
+
+      - name: A released .deb first, when asked, as a person who installed it before
+        if: inputs.upgrade-from != ''
+        env:
+          FROM: ${{ inputs.upgrade-from }}
+        run: |
+          sudo apt-get update
+          # Releases before 0.1.45 were named Songbrew (release-files.ts › STEM).
+          curl -fsSL -o "$RUNNER_TEMP/released.deb" "https://music.hubnx.com/download/hubnx-Music-$FROM-amd64.deb" \
+            || curl -fsSL -o "$RUNNER_TEMP/released.deb" "https://music.hubnx.com/download/Songbrew-$FROM-amd64.deb"
+          sudo apt-get install -y "$RUNNER_TEMP/released.deb"
+          ls -d /opt/*/ && readlink -f /usr/bin/songbrew
+
+      - name: The .deb, installed by apt as a person installs it (over the released one, when asked)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb "./local/release/linux-x64/hubnx-Music-$VERSION-amd64.deb"
+          ls -la /etc/apparmor.d/songbrew || echo "no AppArmor profile installed"
+          sysctl kernel.apparmor_restrict_unprivileged_userns || true
+          # The command stays songbrew, its folder has no space, and an upgrade leaves no earlier folder behind
+          # (release-files.ts › INSTALLED_NAME).
+          test "$(readlink -f /usr/bin/songbrew)" = /opt/hubnx-music/songbrew
+          if [ -n "${{ inputs.upgrade-from }}" ] && [ -e /opt/Songbrew ]; then echo "/opt/Songbrew is still there" && exit 1; fi
+          grep -h '^Name=' /usr/share/applications/songbrew.desktop
+
+      - name: The .deb's copy, sandbox on, as the signed-in user; setup refused for want of a card
+        working-directory: app
+        run: xvfb-run -a --server-args="-screen 0 1920x1080x24" node scripts/check-package.ts --program /opt/hubnx-music/songbrew
+
+      - name: The AppImage, mounted through FUSE, to its first screen
+        run: |
+          # A desktop Ubuntu has FUSE 3's mount helper; a build machine may not.
+          command -v fusermount3 || { echo "no fusermount3 here: installing FUSE 3"; sudo apt-get install -y fuse3; }
+          image="$PWD/local/release/linux-x64/hubnx-Music-$VERSION-x86_64.AppImage"
+          chmod +x "$image"
+          cd app && xvfb-run -a --server-args="-screen 0 1920x1080x24" node scripts/check-package.ts --program "$image"
+
+      - name: What the checks saw
+        if: always()
+        continue-on-error: true # the free plan's artifact storage can be full; the run's log holds what was checked
+        uses: actions/upload-artifact@v7
+        with:
+          name: songbrew-linux-check-${{ inputs.version }}
+          path: |
+            local/screens/package-*.png
+            ~/.local/share/Songbrew/logs/
+          if-no-files-found: ignore
+          retention-days: 7 # the organization's artifact storage is shared and fills; what matters goes into the notes

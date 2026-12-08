@@ -1,0 +1,47 @@
+# The lyrics filter's Korean list (engine/music_engine/lyrics_filter.py): one term a line, lower case or
+# as written. From the List of Dirty, Naughty, Obscene, and Otherwise Bad Words at commit 5faf2ba42d7b1c0977169ec3611df25a3c08eb13
+# (https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words, CC BY 4.0), changed:
+# entries whose everyday meaning would cut innocent lines taken out, and some added (README.md).
+강간
+개새끼
+개자식
+거유
+계집년
+니기미
+딸딸이
+때씹
+뙤놈
+몰카
+미친새끼
+병신
+불알
+빠구리
+사까시
+섹스
+스와핑
+쌍놈
+씨발
+씨발놈
+씨팔
+씹물
+씹빨
+씹새끼
+씹알
+씹창
+씹팔
+암캐
+야동
+야애니
+엄창
+은꼴
+잡년
+종간나
+좆
+죽일년
+직촬
+짱깨
+쪽바리
+창녀
+포르노
+화냥년
+후레아들

@@ -1,0 +1,36 @@
+{
+ "_about": "Lines of sung sounds alone (vocablesOnly true) and lines with words (false), checked by both the app's lyric-lines.ts and the engine's song_text.py, so the two keep one definition (app/tests/lyric-lines.test.ts, engine/tests/test_song_text.py).",
+ "vocables": [
+  "Ee-ya ee-ya",
+  "Ooooh, ooh",
+  "Mmm-hmm",
+  "(Ooh, ooh)",
+  "Oh yeah!",
+  "La la la",
+  "Whoa-oh-oh",
+  "Lalala",
+  "Shalala",
+  "Uh-huh",
+  "Woo-hoo",
+  "Nah nah",
+  "Hey ho",
+  "Yeahhhh",
+  "(Woo!)",
+  "Ohhh",
+  "(Oh-oh-oh)"
+ ],
+ "words": [
+  "Oh, my love",
+  "Rain on the window",
+  "",
+  "啦啦啦",
+  "Oh 사랑해",
+  "Yeah 君が好き",
+  "Oh oh 我爱你",
+  "Oh, 2 a.m.",
+  "Ahí",
+  "Oh, é",
+  "Mama, mama",
+  "See how the moon"
+ ]
+}

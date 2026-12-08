@@ -1,0 +1,84 @@
+# The checks of what follows a song, on GitHub's Ubuntu and Windows as on this Mac, each from a song the stand-in engine
+# makes (app/scripts/stand-in-song.ts):
+# - check-lyric-video: a video made and played back, a Korean and Arabic one's frames kept. The encoders differ by
+#   system (Linux has no AAC: its sound is MP3), so each is checked where it runs.
+# - check-phone: Send to your phone, two phones in the app's own Chromium on the runner's network address.
+# Started by hand only, one check a run (Windows minutes count twice); the pictures are the run's artifact, kept 7 days
+# (the videos stay out: artifact storage is small).
+name: Song checks
+
+on:
+  workflow_dispatch:
+    inputs:
+      check:
+        description: Which check
+        type: choice
+        options: [check-lyric-video, check-phone]
+        default: check-lyric-video
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: pnpm, the version this Mac uses
+        run: corepack enable && corepack prepare pnpm@12.4.1 --activate
+
+      - name: The app's packages
+        working-directory: app
+        run: pnpm install --frozen-lockfile
+
+      - name: uv, where the stand-in engine looks for it (Ubuntu)
+        if: runner.os == 'Linux'
+        run: |
+          curl -LsSf "https://astral.sh/uv/$(cat engine/uv-version.txt)/install.sh" | env UV_UNMANAGED_INSTALL="$PWD/local/tools" sh
+          local/tools/uv --version
+
+      - name: uv, where the stand-in engine looks for it (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:UV_UNMANAGED_INSTALL = "$PWD\local\tools"
+          $version = (Get-Content engine/uv-version.txt -Raw).Trim()
+          Invoke-RestMethod "https://astral.sh/uv/$version/install.ps1" | Invoke-Expression
+          & local\tools\uv.exe --version
+
+      - name: The check (Ubuntu, on a virtual screen)
+        if: runner.os == 'Linux'
+        working-directory: app
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q xvfb
+          pnpm build
+          xvfb-run -a pnpm exec node scripts/${{ inputs.check }}.ts
+
+      - name: The check (Windows)
+        if: runner.os == 'Windows'
+        working-directory: app
+        shell: pwsh
+        run: |
+          pnpm build
+          if ($LASTEXITCODE -ne 0) { throw 'the build failed' }
+          pnpm exec node scripts/${{ inputs.check }}.ts
+          if ($LASTEXITCODE -ne 0) { throw 'the check failed' }
+
+      - name: The pictures, to look at
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.check }}-${{ matrix.os }}
+          path: |
+            local/screens/10-lyric-video*.png
+            local/screens/11-phone*.png
+          if-no-files-found: warn
+          retention-days: 7

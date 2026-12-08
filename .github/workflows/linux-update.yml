@@ -1,0 +1,87 @@
+# Songbrew's AppImage updating itself on GitHub's Ubuntu 24.04, as a person's copy does
+# (app/scripts/check-appimage-update.ts): an older and a newer AppImage packaged here, the newer served
+# here; Restart to update (What's new first), then a quit, each from a fresh copy of the older, mounted
+# through FUSE on a virtual screen. With from-site, that release's AppImage, downloaded from the website,
+# updates from the website instead (read only). Started by hand only (`gh workflow run linux-update.yml [-f from-site=0.1.21]`),
+# never by a push: its minutes count against the organization's free monthly minutes, whose $0 limit
+# stops a run past them.
+name: Linux update
+
+on:
+  workflow_dispatch:
+    inputs:
+      from-site:
+        description: A released version (0.1.21) whose AppImage updates from the website; empty, both copies are packaged here
+        required: false
+        default: ""
+
+env:
+  FROM_SITE: ${{ inputs.from-site }}
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: The version asked for is one
+        if: inputs.from-site != ''
+        run: '[[ "$FROM_SITE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not a version: $FROM_SITE"; exit 1; }'
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: pnpm, the version this Mac uses
+        run: corepack enable && corepack prepare pnpm@12.4.1 --activate
+
+      - name: The app's packages
+        working-directory: app
+        run: pnpm install --frozen-lockfile
+
+      - name: uv, the version the app carries, where the packaging looks for it
+        run: |
+          curl -LsSf "https://astral.sh/uv/$(cat engine/uv-version.txt)/install.sh" | env UV_UNMANAGED_INSTALL="$PWD/local/tools" sh
+          local/tools/uv --version
+
+      # What the .deb names as its dependencies (app/scripts/package.ts › deb), which an AppImage expects of
+      # the system; FUSE 3's mount helper, which a desktop Ubuntu has; a virtual screen.
+      - name: What a desktop Ubuntu has
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb fuse3 libgtk-3-0t64 libnotify4 libnss3 libxss1 libxtst6 xdg-utils \
+            libatspi2.0-0t64 libuuid1 libsecret-1-0 libasound2t64 libgbm1
+
+      - name: The released AppImage, as a person downloads it
+        if: inputs.from-site != ''
+        # Under its release name, which carries the version the check reads and the updater renames by. Releases before
+        # 0.1.45 were named Songbrew (release-files.ts › STEM).
+        run: |
+          for name in "hubnx-Music-$FROM_SITE-x86_64.AppImage" "Songbrew-$FROM_SITE-x86_64.AppImage"; do
+            if curl -fsSL -o "$RUNNER_TEMP/$name" "https://music.hubnx.com/download/$name"; then
+              echo "RELEASED=$RUNNER_TEMP/$name" >> "$GITHUB_ENV"
+              exit 0
+            fi
+          done
+          echo "no AppImage of $FROM_SITE on the site" && exit 1
+
+      - name: The update, by Restart to update and by a quit
+        working-directory: app
+        run: |
+          pnpm build
+          xvfb-run -a --server-args="-screen 0 1920x1080x24" node scripts/check-appimage-update.ts \
+            ${FROM_SITE:+--from-site "$RELEASED"}
+
+      - name: What the check saw
+        if: always()
+        continue-on-error: true # the free plan's artifact storage can be full; the run's log holds what was checked
+        uses: actions/upload-artifact@v7
+        with:
+          name: songbrew-linux-update${{ inputs.from-site && format('-from-{0}', inputs.from-site) || '' }}
+          path: |
+            local/update-check/logs/
+            local/update-check/*.png
+            local/update-check/app-output-*.txt
+          if-no-files-found: ignore
+          retention-days: 7 # the organization's artifact storage is shared and fills; what matters goes into the notes

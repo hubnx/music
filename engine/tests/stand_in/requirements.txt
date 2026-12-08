@@ -1,0 +1,4 @@
+# What the stand-in engine needs beyond Python: the fade at the end of a song (music_engine/song_end.py),
+# at the versions ACE-Step's own lock installs. Read by run-tests.sh and app/electron/song-engine.ts.
+numpy==2.3.5
+soundfile==0.13.1

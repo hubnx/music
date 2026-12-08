@@ -1,0 +1,81 @@
+# How long the text model's writings run, and how often one runs away to its limit (engine/check_writing.py, processor
+# mode). A runaway writing made a 259 s first song (2026-11-18). A writing's length and outcome are the
+# model's and its sampling's, not the hardware's, so GitHub's free Ubuntu machine measures them without a card; its
+# seconds don't stand for a card's. Each idea of the app's chips is written twice, across four jobs at once. Started by
+# hand only. Each job's results go to the draft release "measurements" (the free plan's artifact storage is full):
+#   gh release download measurements -p 'writing-lengths-*.json' -D writing-lengths -R hubnx/music
+name: writing-lengths
+
+on:
+  workflow_dispatch:
+    inputs:
+      writings:
+        description: Writings of each idea
+        default: "2"
+      repetition_penalty:
+        description: The text model's repetition penalty (the engine's is 1.0, off), a variant weighed against loops
+        default: "1.0"
+      guarded:
+        description: The engine's own cap and loop stop around each writing (music_engine/writing_guard.py)
+        type: boolean
+        default: false
+      plan_extra:
+        description: More of check_writing.py's plan, as JSON (such as {"sets":"occasions","compare_guard":true})
+        default: "{}"
+      name:
+        description: A name for this run's results files
+        default: "lengths"
+
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: write # the draft release "measurements"
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Room for ACE-Step's environment (about 10 GB)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - name: uv, the version the app carries
+        run: curl -LsSf "https://astral.sh/uv/$(cat engine/uv-version.txt)/install.sh" | env UV_UNMANAGED_INSTALL="$RUNNER_TEMP/uv" sh
+      - name: ACE-Step's code, fetched and checked as the app does
+        run: python3 engine/fetch_ace_step.py local/ace-step
+      - name: Its packages, installed by setup's own steps (install.py itself refuses a computer with no card)
+        working-directory: engine
+        run: |
+          "$RUNNER_TEMP/uv/uv" run --no-project --python 3.12 python - "$RUNNER_TEMP/uv/uv" <<'EOF'
+          import os, sys
+          from pathlib import Path
+          sys.path.insert(0, ".")
+          import fetch_ace_step, install
+          into = Path("../local/music").resolve()
+          into.mkdir(parents=True, exist_ok=True)
+          tree = install.code(into, Path("../local/ace-step").resolve() / fetch_ace_step.ARCHIVE_NAME)
+          install.fixes(tree)
+          python = install.packages(sys.argv[1], tree, into, "3.12")
+          with open(os.environ["GITHUB_ENV"], "a") as found:
+              found.write(f"ENGINE_PYTHON={python}\n")
+          EOF
+      - name: The writings, this job's share of the ideas
+        working-directory: engine
+        run: |
+          base="{\"sets\": \"chips\", \"writings\": ${{ inputs.writings }}, \"processor\": true, \"shard\": [${{ matrix.shard }}, 4], \"repetition_penalty\": ${{ inputs.repetition_penalty }}, \"guarded\": ${{ inputs.guarded }}}"
+          plan=$(python3 -c 'import json, sys; print(json.dumps({**json.loads(sys.argv[1]), **json.loads(sys.argv[2])}))' "$base" '${{ inputs.plan_extra }}')
+          "$ENGINE_PYTHON" check_writing.py "$PWD/../local/music/models" "$plan" > "$RUNNER_TEMP/out.txt"
+          grep '^RESULTS ' "$RUNNER_TEMP/out.txt" | sed 's/^RESULTS //' > "$RUNNER_TEMP/writing-${{ inputs.name }}-p${{ inputs.repetition_penalty }}-g${{ inputs.guarded }}-${{ matrix.shard }}.json"
+          test -s "$RUNNER_TEMP/writing-${{ inputs.name }}-p${{ inputs.repetition_penalty }}-g${{ inputs.guarded }}-${{ matrix.shard }}.json"
+      - name: Kept in the draft release "measurements"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view measurements --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 \
+            || gh release create measurements --repo "$GITHUB_REPOSITORY" --draft --title measurements \
+                 --notes "Results of checks run on GitHub's machines, kept here as artifact storage is full (engine/check_writing.py)." \
+            || true
+          gh release upload measurements "$RUNNER_TEMP/writing-${{ inputs.name }}-p${{ inputs.repetition_penalty }}-g${{ inputs.guarded }}-${{ matrix.shard }}.json" --repo "$GITHUB_REPOSITORY" --clobber

@@ -1,0 +1,266 @@
+# Songbrew's Microsoft Store package and its pictures, both needed before the first submission,
+# made on GitHub's Windows machine: electron-builder packs an MSIX only on Windows
+# (app/scripts/package.ts › win-store), and Microsoft's pictures are taken where the words and the type are
+# Windows'. Started by hand only (`gh workflow run windows-store.yml`), never by a push: a Windows minute
+# counts twice against the organization's free monthly minutes, and its spending limit is $0, so a run
+# past them stops instead of costing anything. Hub Nexus Write's workflow (hubnx's
+# .github/workflows/write-windows.yml) is the pattern.
+#
+# It packs the MSIX unsigned, as the Store signs what it is given, and uploads it as the run's
+# `songbrew-store-<version>`. A copy signed with a throwaway certificate of the reserved publisher is
+# installed here first and started from Start: the packaged copy runs, knows it's the Store's (so it never
+# updates itself), and shows its setup screen. Then it is started again with its package's identity and Chromium's
+# debugging port, and Set up is pressed (app/scripts/check-store-setup.ts): setup must get past uv's Python, which
+# every Store copy's didn't until 0.1.48 (electron/microsoft-store.ts), to install.py refusing this machine,
+# which has no graphics card. Setup to its end and a song inside the package are first tried by Microsoft's review
+# and the beta's users (decided 2026-11-12: no spending on tests). With `from-release`, only that install and
+# check run, on the package the draft release store-packages already holds for the version: nothing is built or
+# uploaded. Otherwise, Microsoft's pictures follow, `songbrew-store-pictures-<version>`: the
+# songs made on a Modal card (the draft release store-songs) filed into the app and shown on the stand-in
+# engine, as the Mac's are.
+name: Windows store package
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version in app/package.json, which the package carries (0.1.28)
+        required: true
+      from-release:
+        description: Check the package store-packages holds for that version, building nothing (setup's gate on an earlier package)
+        type: boolean
+        default: false
+
+env:
+  VERSION: ${{ inputs.version }}
+  # The installed package's family name: electron/microsoft-store.ts › MICROSOFT_STORE_FAMILY_NAME.
+  STORE_FAMILY: HubNexus.Songbrew_mp5mczvkr443g
+
+jobs:
+  store:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    # Write only because a draft release is seen only by those who could publish it. The token goes to three steps
+    # alone: the two that fetch the songs or an earlier package, before any package's code has run, and the one that
+    # uploads the package, after the app has been stopped; checkout keeps no copy of it.
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: The version asked for is the app's
+        if: ${{ !inputs.from-release }}
+        run: |
+          if ($env:VERSION -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw "not a version: $env:VERSION" }
+          $app = (Get-Content app/package.json -Raw | ConvertFrom-Json).version
+          if ($app -ne $env:VERSION) { throw "app/package.json says $app, not $env:VERSION" }
+
+      - name: The earlier package, from the draft release store-packages
+        if: ${{ inputs.from-release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download store-packages --repo $env:GITHUB_REPOSITORY --pattern "hubnx-Music-$env:VERSION-store.appx" --dir local/release/win-store
+          if ($LASTEXITCODE -ne 0) { throw "no hubnx-Music-$env:VERSION-store.appx in store-packages" }
+
+      - name: The pictures' songs, made on a Modal card (engine/store_songs.py), from the draft release store-songs
+        if: ${{ !inputs.from-release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download store-songs --repo $env:GITHUB_REPOSITORY --pattern store-songs.tar --dir $env:RUNNER_TEMP
+          if ($LASTEXITCODE -ne 0) { throw 'no store-songs.tar in the draft release store-songs (make the songs with engine/check_on_modal.py --store-songs, pack them into store-songs.tar and upload it there)' }
+          New-Item -ItemType Directory -Force local/store-screens | Out-Null
+          # Windows' own tar: Git's, earlier on the path, takes "D:" in a path for another computer.
+          & "$env:SystemRoot\System32\tar.exe" -xf "$env:RUNNER_TEMP/store-songs.tar" -C local/store-screens
+          if ($LASTEXITCODE -ne 0) { throw 'the songs did not unpack' }
+          Remove-Item "$env:RUNNER_TEMP/store-songs.tar"
+          "songs unpacked: $((Get-ChildItem local/store-screens -Recurse -Filter *.flac).Count)"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: pnpm, the version this Mac uses
+        run: corepack enable; corepack prepare pnpm@12.4.1 --activate
+
+      - name: The app's packages
+        working-directory: app
+        run: pnpm install --frozen-lockfile
+
+      - name: uv, the version the app carries, where the packaging and the stand-in engine look for it
+        if: ${{ !inputs.from-release }}
+        run: |
+          $env:UV_UNMANAGED_INSTALL = "$PWD\local\tools"
+          $version = (Get-Content engine/uv-version.txt -Raw).Trim()
+          Invoke-RestMethod "https://astral.sh/uv/$version/install.ps1" | Invoke-Expression
+          & local\tools\uv.exe --version
+
+      - name: The package
+        if: ${{ !inputs.from-release }}
+        working-directory: app
+        run: |
+          pnpm build
+          if ($LASTEXITCODE -ne 0) { throw 'the build failed' }
+          pnpm exec node scripts/package.ts win-store
+          if ($LASTEXITCODE -ne 0) { throw 'the packaging failed' }
+          Get-ChildItem ../local/release/win-store/*.appx | Format-Table Name, Length
+
+      - name: Installed from a test-signed copy, it starts from Start as the Store's copy
+        run: |
+          $seen = "$env:RUNNER_TEMP/songbrew-store"
+          New-Item -ItemType Directory -Force $seen | Out-Null
+          $kit = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\10.*\x64\signtool.exe' |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $kit) { throw 'no signtool.exe in the Windows SDK' }
+          Add-Type -Name Window -Namespace User32 -MemberDefinition @'
+          [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how);
+          [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+          '@
+          function Shot($name) {
+            foreach ($app in Get-Process hubnx-music -ErrorAction SilentlyContinue) {
+              if ($app.MainWindowHandle -ne [IntPtr]::Zero) {
+                [User32.Window]::ShowWindow($app.MainWindowHandle, 3) | Out-Null
+                [User32.Window]::SetForegroundWindow($app.MainWindowHandle) | Out-Null
+              }
+            }
+            Start-Sleep 3
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $p = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            [System.Drawing.Graphics]::FromImage($p).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $p.Save("$seen/$name.png")
+          }
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "the screen stays as it is: $_" }
+
+          # A throwaway certificate of the reserved publisher, trusted on this machine only.
+          $publisher = 'CN=5458573A-9726-40B7-A091-CEC1D0E2F4D0'
+          $cert = New-SelfSignedCertificate -Type Custom -Subject $publisher -KeyUsage DigitalSignature `
+            -FriendlyName 'Songbrew store test' -CertStoreLocation Cert:\CurrentUser\My `
+            -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+          $password = ConvertTo-SecureString -String 'test' -Force -AsPlainText
+          Export-PfxCertificate -Cert $cert -FilePath "$env:RUNNER_TEMP/test.pfx" -Password $password | Out-Null
+          Export-Certificate -Cert $cert -FilePath "$env:RUNNER_TEMP/test.cer" | Out-Null
+          Import-Certificate -FilePath "$env:RUNNER_TEMP/test.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          $signed = "$env:RUNNER_TEMP/hubnx-Music-$env:VERSION-store-test-signed.appx"
+          Copy-Item "local/release/win-store/hubnx-Music-$env:VERSION-store.appx" $signed
+          & $kit.FullName sign /fd SHA256 /f "$env:RUNNER_TEMP/test.pfx" /p test $signed
+          if ($LASTEXITCODE -ne 0) { throw 'signtool could not sign the test copy' }
+          Add-AppxPackage $signed
+          $package = Get-AppxPackage HubNexus.Songbrew
+          if (-not $package) { throw 'the package did not install' }
+          "installed: $($package.PackageFullName) at $($package.InstallLocation)"
+          if ($package.PackageFamilyName -ne $env:STORE_FAMILY) { throw "family name $($package.PackageFamilyName), not Partner Center's" }
+
+          Start-Process "shell:AppsFolder\$($package.PackageFamilyName)!Songbrew"
+          $started = $null
+          for ($i = 0; $i -lt 60 -and -not $started; $i++) {
+            Start-Sleep 1
+            $started = Get-CimInstance Win32_Process -Filter "Name = 'hubnx-music.exe'" |
+              Where-Object { $_.ExecutablePath -like '*\WindowsApps\HubNexus.Songbrew_*' } | Select-Object -First 1
+          }
+          if (-not $started) { Shot 'not-started'; throw 'the packaged copy did not start from Start' }
+          "started: $($started.ExecutablePath)"
+          Start-Sleep 15
+          Shot 'setup-in-the-package'
+          $window = (Get-Process hubnx-music | Where-Object { $_.MainWindowTitle } | Select-Object -First 1).MainWindowTitle
+          if ($window -ne 'hubnx Music') { throw "the window says '$window'" }
+          Get-Process hubnx-music -ErrorAction SilentlyContinue | Stop-Process -Force
+
+      - name: Its setup gets past uv's Python, which no Store copy's did until 0.1.48 (app/scripts/check-store-setup.ts)
+        working-directory: app
+        run: |
+          $seen = "$env:RUNNER_TEMP/songbrew-store"
+          # Started by Windows' activation manager, as Start starts it, so it runs with its package's identity and
+          # Windows redirects its AppData as on a person's computer, with the debugging port on its command line.
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          [ComImport, Guid("2e941141-7f97-4756-ba1d-9decde894a3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+          interface IApplicationActivationManager {
+            [PreserveSig] int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string appUserModelId, [MarshalAs(UnmanagedType.LPWStr)] string arguments, int options, out uint processId);
+          }
+          [ComImport, Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")]
+          class ApplicationActivationManager {}
+          public static class PackagedApp {
+            public static uint Start(string appUserModelId, string arguments) {
+              uint processId;
+              Marshal.ThrowExceptionForHR(((IApplicationActivationManager)new ApplicationActivationManager()).ActivateApplication(appUserModelId, arguments, 0, out processId));
+              return processId;
+            }
+          }
+          '@
+          $started = [PackagedApp]::Start("$env:STORE_FAMILY!Songbrew", '--remote-debugging-port=9229')
+          "started with its package's identity: process $started"
+          try {
+            pnpm exec node scripts/check-store-setup.ts 9229
+            $passed = $LASTEXITCODE -eq 0
+          } finally {
+            # Where its files landed: the package's own folder (Local\Songbrew), and uv's Python link with its target.
+            $cache = "$env:LOCALAPPDATA\Packages\$env:STORE_FAMILY\LocalCache"
+            Get-ChildItem $cache -Recurse -Depth 3 -ErrorAction SilentlyContinue | Select-Object FullName, LinkType, Target |
+              Format-Table -AutoSize | Out-String -Width 400 | Set-Content "$seen/local-cache.txt"
+            Copy-Item "$cache\Local\Songbrew\logs" "$seen/logs" -Recurse -ErrorAction SilentlyContinue
+            Copy-Item "$cache\Roaming\Songbrew\logs" "$seen/logs-redirected" -Recurse -ErrorAction SilentlyContinue
+            Get-Process hubnx-music -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
+          if (-not $passed) { throw "the Store copy's setup stopped before install.py ran: $seen/logs in the run's songbrew-store-check" }
+
+      - name: Microsoft's pictures, five scenes in light and dark at 1920x1080
+        if: ${{ !inputs.from-release }}
+        working-directory: app
+        run: |
+          pnpm exec node --experimental-transform-types scripts/store-screens.ts
+          if ($LASTEXITCODE -ne 0) { throw 'the pictures failed' }
+
+      # 187 MB each: the free plan's artifact storage held four, then refused 0.1.35's and 0.1.36's for hours after they
+      # were deleted, as GitHub recounts it only now and then (2026-11-17). So the package goes to the draft release
+      # store-packages instead, which artifact storage doesn't count; the store check downloads it from there
+      # (gh release download store-packages -p hubnx-Music-<version>-store.appx).
+      - name: The package for Partner Center, unsigned, and Microsoft's pictures, to the draft release store-packages
+        if: ${{ !inputs.from-release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view store-packages --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create store-packages --repo $env:GITHUB_REPOSITORY --draft --title "Store packages" --notes "The Microsoft Store's packages, made by the Windows store workflow; the sender takes them from here."
+            if ($LASTEXITCODE -ne 0) { throw 'the draft release store-packages could not be made' }
+          }
+          $package = Get-ChildItem local/release/win-store/*.appx | Select-Object -First 1
+          if (-not $package) { throw 'no package in local/release/win-store' }
+          gh release upload store-packages $package.FullName --repo $env:GITHUB_REPOSITORY --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'the package could not be uploaded to store-packages' }
+          # Microsoft's pictures go there too, for the sender to replace the listing's with: artifact storage refused
+          # them on 2026-11-21, when the rename needed new ones.
+          $pictures = "$env:RUNNER_TEMP/store-pictures-$env:VERSION.zip"
+          Compress-Archive -Path local/store-screens/windows/*.png -DestinationPath $pictures -Force
+          gh release upload store-packages $pictures --repo $env:GITHUB_REPOSITORY --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'the pictures could not be uploaded to store-packages' }
+
+      - name: Microsoft's pictures, and the app's logs to read if they failed
+        if: ${{ always() && !inputs.from-release }}
+        continue-on-error: true # a full artifact storage mustn't fail the run: the package is already up
+        uses: actions/upload-artifact@v7
+        with:
+          name: songbrew-store-pictures-${{ inputs.version }}
+          path: |
+            local/store-screens/windows/
+            local/app-data/logs/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: What the test install saw, to read whether it passed or not
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: songbrew-store-check-${{ inputs.version }}
+          path: ${{ runner.temp }}/songbrew-store/
+          if-no-files-found: ignore
+          retention-days: 14

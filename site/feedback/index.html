@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Send Feedback · %APP_NAME%</title>
+    <meta name="description" content="Tell the people who build %APP_NAME% what works and what doesn't." />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href="%SITE_URL%/feedback/" />
+    <!--icons-->
+    <link rel="stylesheet" href="/src/styles.css" />
+    <script type="module" src="/src/feedback-page.ts"></script>
+  </head>
+  <body>
+    <!--header-->
+    <main>
+      <article class="document">
+        <h1>Send feedback</h1>
+        <p class="lead">Tell the people who build %APP_NAME% what works and what doesn't. It goes to Hub Nexus, the company behind it.</p>
+        <!--feedback-->
+        <h2>Or write to us</h2>
+        <p>Write to <strong class="address">music@hubnx.com</strong>. If something went wrong, say what you were doing and what happened, and which computer you have (a Mac and its chip, or a PC, its system and its graphics card), and attach the app's logs if you can:</p>
+        <ul>
+          <li><strong>Mac:</strong> in Finder, choose Go › Go to Folder, paste <code>~/Library/Application Support/%APP_NAME%/logs</code>, and attach the files there.</li>
+          <li><strong>Windows:</strong> press Windows+R, paste <code>%APPDATA%\%APP_NAME%\logs</code>, press Enter, and attach the files there.</li>
+          <li><strong>Linux:</strong> attach the files in <code>~/.local/share/%APP_NAME%/logs</code>.</li>
+        </ul>
+        <p class="muted">What a report carries and how long it's kept: <a href="/privacy/#feedback">Privacy</a>.</p>
+      </article>
+    </main>
+    <!--footer-->
+  </body>
+</html>

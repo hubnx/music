@@ -1,0 +1,12 @@
+[project]
+name = "music-engine"
+version = "0.1.0"
+description = "The music app's song engine: ACE-Step 1.5 behind a JSON-lines protocol"
+requires-python = ">=3.11"
+# None here: the engine runs in ACE-Step's own environment (install.py), which brings everything.
+dependencies = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The stand-in ACE-Step and PyTorch, so the tests run on any computer.
+pythonpath = [".", "tests/stand_in"]

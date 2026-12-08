@@ -1,0 +1,1318 @@
+/* One look for every screen; the colors, light and dark, are the brand's (music/brand/colors.css). */
+@import "../../brand/colors.css";
+@import "../scripts/licenses/licenses.css"; /* the licenses list, shared with the website's /licenses/ (licenses-view.ts) */
+
+:root {
+  --radius: 12px;
+  --gap: 20px;
+  --content-width: 1280px;
+  /* Motion: a press answers at once, a hover in a blink, and what appears settles in without a wait
+     (a laptop test, 2026-11-04: "the buttons are all sluggish… stiff"). */
+  --quick: 120ms;
+  --settle: 220ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Rules below set display on classes, which would otherwise beat the hidden attribute. */
+[hidden] {
+  display: none !important;
+}
+
+/* The window: the top bar, the screen, which scrolls, and the player bar at the foot. */
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+  margin: 0 0 12px;
+}
+
+h1 {
+  font-size: 1.5rem;
+}
+
+h2 {
+  font-size: 1.2rem;
+}
+
+h3 {
+  font-size: 1rem;
+  margin-top: 20px;
+}
+
+p {
+  margin: 0 0 12px;
+}
+
+a {
+  color: var(--accent-text);
+}
+
+.top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-bottom: 1px solid var(--line);
+  background: var(--page);
+}
+
+/* The same width and gutter as the content, so Settings ends at the content's right edge. */
+.top-bar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: var(--content-width);
+  min-height: 56px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.app-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-name {
+  font-weight: 600;
+}
+
+main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--gap);
+  width: 100%;
+  max-width: var(--content-width);
+  min-height: 0;
+  margin: 0 auto;
+  padding: 20px 16px;
+  overflow: auto;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px;
+  min-width: 0;
+}
+
+/* The studio: three regions that scroll on their own, between the top bar and the player bar, which
+   both stay put: the form, the song with its lyrics, and the list of songs. Narrower, the song and the
+   list share one scrolling column; narrower still, everything stacks and the page scrolls
+   (docs/features/player-and-library.md › Now). */
+.studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+}
+
+/* Side by side, the cards share their height: each column's last card runs to the column's foot, and
+   scrolls with it when longer (decided 2026-11-01: never a box half its row's height). */
+.column > .card:last-child,
+.column-side > .column:last-child {
+  flex: 1 0 auto;
+}
+
+@media (min-width: 821px) {
+  .studio {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  /* A little room at the edge, so focus rings aren't clipped where a column scrolls. */
+  .column-make,
+  .column-side {
+    min-height: 0;
+    margin: -3px;
+    padding: 3px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
+@media (min-width: 1100px) {
+  /* The form widest, so its button is in view at 1280×800; the list narrowest. */
+  .studio {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr) minmax(0, 3fr);
+  }
+
+  .column-side {
+    display: contents;
+  }
+
+  .column-song,
+  .column-songs {
+    min-height: 0;
+    margin: -3px;
+    padding: 3px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 16px;
+}
+
+fieldset.field {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+legend,
+label {
+  font-weight: 500;
+}
+
+legend {
+  padding: 0;
+  margin-bottom: 2px;
+}
+
+textarea,
+select,
+input[type="text"],
+input[type="email"],
+input[type="search"] {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--input);
+  color: var(--text);
+  font: inherit;
+}
+
+textarea {
+  resize: vertical;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 400;
+}
+
+.choice input {
+  flex-shrink: 0; /* a long label beside it, in a small window, squeezed it out of shape (check-layout.ts) */
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+button.chip {
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+}
+
+/* A song's takes (src/takes.ts): numbered chips, the one playing pressed. */
+.takes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.takes-label {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+button.take {
+  min-width: 44px;
+}
+
+/* A chip pressed: the take playing, or the occasion picked, whose line the name goes in. */
+button.chip[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--selected);
+  color: var(--accent-text);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--button);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--quick) ease, border-color var(--quick) ease, color var(--quick) ease,
+    box-shadow var(--quick) ease, opacity var(--quick) ease, transform var(--quick) var(--ease-out);
+}
+
+button:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+/* Pressed: the button gives under the click, so every press is felt at once. */
+button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+/* Quiet buttons read as text, with no padding, so their words line up with the edges beside them. */
+button.quiet {
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--accent-text);
+}
+
+button.quiet:hover:not(:disabled) {
+  background: transparent;
+  text-decoration: underline;
+}
+
+button.quiet:active:not(:disabled) {
+  transform: none;
+  opacity: 0.7;
+}
+
+button.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.form-message {
+  margin: 12px 0 0;
+}
+
+.form-message:empty {
+  display: none;
+}
+
+/* After a second failure in a row (studio-view.ts › offerReport): what a report carries, then its button, under the
+   failure's own words. */
+.failure-offer {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+
+.failure-offer[hidden] {
+  display: none;
+}
+
+/* A song's progress: the fill glides over the half second between the engine's reports, so the bar
+   moves steadily instead of in steps (engine/music_engine/pace.py); before there's a measure, while
+   the lyrics are written, a slice sweeps across. Setup's own bars stay <progress>. */
+.bar {
+  position: relative;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.bar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 550ms linear;
+}
+
+.bar.waiting .bar-fill {
+  width: 35%;
+  transition: none;
+  animation: bar-sweep 1.4s var(--ease-out) infinite;
+}
+
+@keyframes bar-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--accent);
+}
+
+.progress {
+  display: grid;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.progress-line {
+  margin: 0;
+  font-weight: 500;
+}
+
+.notices {
+  display: grid;
+  gap: 8px;
+}
+
+/* A downloaded update, or the first week's check-in: a strip under the top bar, the same width as the page below it. */
+.top-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  width: min(calc(var(--content-width) - 32px), 100% - 32px);
+  margin: 16px auto 0;
+  padding: 10px 14px;
+  border: 1px solid var(--notice-line);
+  border-radius: 10px;
+  background: var(--notice-background);
+}
+
+/* The sentence wraps beside its button, which drops below it only when the window is too narrow. */
+.top-notice p {
+  flex: 1 1 240px;
+  margin: 0;
+}
+
+.notices:empty {
+  display: none;
+}
+
+/* Read by a screen reader, not shown: the studio's live region (studio-view.ts › announcer). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.notice {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--notice-line);
+  border-radius: 10px;
+  background: var(--notice-background);
+}
+
+/* A song */
+/* A long title wraps beside Rename, which stays level with its first line (it dropped onto a line of its
+   own: the store screenshots, 2026-11-11). Renaming, the box and its buttons may wrap. */
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 16px;
+  margin-bottom: 4px;
+}
+
+.title-row h2 {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.title-row input {
+  flex: 1 1 200px;
+}
+
+/* The song's shape: its parts as blocks sized to their length, the one being sung marked; pressing
+   one plays from it. The lyrics below carry each part's Redo, so one control does one thing. */
+/* Each part as wide as its share of the song, but never narrower than its name: a strip of short parts
+   wraps to a second row rather than cutting names to "Ch…". */
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: 0 0 12px;
+}
+
+.parts .part {
+  flex: 1 1 0;
+  min-width: max-content;
+  min-height: 36px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Too many parts for one row: an even grid, its cells as wide as the longest usual name ("Pre-chorus 2"), where
+   blocks sized to their lengths would stretch each row its own way (studio-view.ts › partsStrip). */
+.parts.wrapped {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+}
+.parts.wrapped .part {
+  min-width: 0;
+}
+.parts .part.untimed {
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--line);
+  color: var(--muted);
+}
+
+.parts .part.now {
+  border-color: var(--accent);
+  background: var(--selected);
+  color: var(--accent-text);
+}
+
+.lyrics {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.lyrics-line {
+  display: block;
+  min-height: 1.6em;
+}
+
+/* A part that can be made again: its name, and the button at the line's far end. */
+.lyrics-part.with-redo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lyrics-part.with-redo button {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.part-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 14px;
+}
+
+/* A timed line is a button that plays from it, dressed as the text it is: under the mouse it lights
+   and shows ▶, and the line being sung is marked by color and a bar, never bold, which would shift
+   the words (the laptop test, 2026-11-04). */
+.lyrics-line.timed {
+  position: relative;
+  width: calc(100% + 16px);
+  min-height: 0;
+  margin-left: -8px;
+  padding: 1px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lyrics-line.timed::after {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  color: var(--accent-text);
+  content: "▶";
+  font-size: 0.7rem;
+  opacity: 0;
+  transform: translate(-4px, -50%);
+  transition: opacity var(--quick) ease, transform var(--quick) var(--ease-out);
+}
+
+.lyrics-line.timed:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.lyrics-line.timed:hover::after {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+.lyrics-line.timed:active:not(:disabled) {
+  transform: none;
+  background: var(--selected);
+}
+
+.lyrics-line.now-sung {
+  background: var(--selected);
+  box-shadow: inset 3px 0 0 var(--accent);
+  color: var(--accent-text);
+}
+
+/* A sung line in its row, with what the recognizer heard beside it (docs/features/lyrics.md): a line
+   never sung is muted and says so; one sung twice carries ×2. */
+.lyrics-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lyrics-row > .lyrics-line {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.line-mark {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.lyrics-row.not-sung .lyrics-line {
+  color: var(--muted);
+}
+
+.lyrics-row.not-sung .line-mark {
+  color: var(--danger);
+}
+
+/* Fix this line on the line beneath its row (line-fix-view.ts): its button, what it's doing with Cancel, or its answer;
+   and a whole unsung part's note under the part's name. The row and its mark never move. */
+.lyrics-row-group,
+.lyrics-part-group {
+  display: block;
+}
+
+.line-fix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0 0 8px;
+}
+
+.line-fix button {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 0.85rem;
+}
+
+/* The line's own button, its words flush with the lyrics above and the progress that takes its place. */
+.line-fix > button:first-child {
+  padding-left: 0;
+}
+
+.line-fix-note {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.lyrics-part-group > .line-fix-note {
+  margin-top: 2px;
+}
+
+/* [Verse], [Chorus]: the song's parts, labels rather than words to sing, each the same space from what's above
+   (the lyrics' blank lines beside a label aren't drawn: lyric-lines.ts › timeLyrics). */
+.lyrics-part {
+  display: block;
+  margin-top: 18px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.lyrics > .lyrics-part:first-child {
+  margin-top: 0;
+}
+
+/* What plays in the part, as the lyrics describe it: in its own words, not shouted. */
+.part-note {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.song-actions {
+  display: grid;
+  gap: 10px;
+}
+
+/* Restyle's form opens under the actions, as wide as they are; its heading starts the card, not 20px into it. */
+.restyle {
+  margin-top: 10px;
+}
+
+.restyle h3 {
+  margin-top: 0;
+}
+
+/* A strength's words can take two lines: the radio stays beside the first. */
+.restyle .choice {
+  align-items: flex-start;
+  min-height: 0;
+  padding: 6px 0;
+}
+
+.restyle .choice input {
+  flex: none;
+  margin-top: 3px; /* centered on the first line: (24px line - 18px box) / 2 */
+}
+
+/* The two formats side by side, sharing the row equally. */
+.save-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* Send to your phone's code: dark on white in both themes, as cameras read it best, centered, a phone's reach across
+   the room; its address in words under it, all of it selected at a click. */
+.phone-code {
+  display: flex;
+  justify-content: center;
+  margin: 4px 0 16px;
+}
+
+/* Smaller in a short window, so the dialog's buttons stay in view; a camera reads it at any of these sizes. */
+.phone-code svg {
+  width: min(240px, 30vh);
+  height: min(240px, 30vh);
+  border-radius: 8px;
+}
+
+/* The caution under the firewall's line, set apart from the question after it. */
+.phone-caution {
+  margin: 0 0 16px;
+}
+
+.phone-address {
+  margin: 2px 0 14px;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.phone-connected {
+  font-weight: 600;
+}
+
+/* The words come first: a song made longer than chosen says so once, under its title. */
+.song-note {
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+}
+
+.save-message {
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+
+.save-message:empty,
+.song-message:empty {
+  display: none;
+}
+
+/* Quiet links in a row; a link that wraps sits close under the others, not a row's height away. */
+.song-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  margin-top: 4px;
+}
+
+details {
+  margin-top: 16px;
+}
+
+summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent-text);
+  cursor: pointer;
+}
+
+.detail {
+  white-space: pre-wrap;
+  font-size: 0.8rem;
+}
+
+/* The details as they'll be sent, the end of the app's logs among them: read in a box of their own. */
+.feedback-details {
+  max-height: 12rem;
+  overflow: auto;
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--input);
+  overflow-wrap: anywhere;
+}
+
+/* The song list */
+.count {
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+.song-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.song-item {
+  display: grid;
+  width: 100%;
+  gap: 2px;
+  padding: 10px 12px;
+  border-color: transparent;
+  background: transparent;
+  text-align: left;
+}
+
+.song-item:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.song-item[aria-current="true"],
+.song-item[aria-current="true"]:hover:not(:disabled) {
+  background: var(--selected);
+}
+
+.song-item-title {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Setting up: the card and the example songs under it, together in the middle of the window rather than at the
+   top of an empty page. */
+.setup,
+.setup-examples {
+  width: 100%;
+  max-width: 560px;
+}
+
+.setup {
+  margin: auto auto 0;
+}
+
+.setup-examples {
+  margin: 0 auto auto;
+}
+
+.setup-examples h2 {
+  margin-bottom: 4px;
+}
+
+.example-songs {
+  display: grid;
+  gap: 14px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each song a row: its play button, its name over its style, and its time once playing. */
+.example-song {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: center;
+}
+
+.example-name {
+  display: grid;
+}
+
+.steps {
+  display: grid;
+  gap: 14px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding-left: 32px;
+}
+
+.steps li::before {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+  content: "";
+  font-size: 0.75rem;
+}
+
+.steps li.done::before {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  content: "✓";
+}
+
+.steps li.current::before {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 4px var(--surface), inset 0 0 0 10px var(--accent);
+}
+
+.steps li.waiting {
+  color: var(--muted);
+}
+
+.step-progress {
+  display: grid;
+  gap: 4px;
+}
+
+/* The takes row and the best take first's line (studio-view.ts › takesAndOffer): a holder the panel's own spacing
+   passes through, so they sit as its other rows do. */
+.takes-and-offer {
+  display: contents;
+}
+
+/* The best take first's line (best-take-view.ts), shaped as the window's other notices: the sentence, its button at
+   the end, dropping below only when the panel is too narrow; spaced from the buttons under it. */
+.notice.best-take {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+
+/* "Making another take to compare…": spaced from the song's details above and the buttons below as the offer is. */
+.hint.best-take-making {
+  margin: 4px 0 12px;
+}
+
+/* Settings */
+dialog {
+  width: calc(100% - 32px);
+  max-width: 520px;
+  padding: 24px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+.setting {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+/* Feedback (feedback-view.ts): its two kinds side by side, so the form fits a laptop's window. */
+.feedback-intro {
+  margin-bottom: 16px;
+}
+
+.choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+
+.setting h3 {
+  margin-top: 0;
+}
+
+/* About: the name, Hub Nexus, one line on rights, the pages, the copyright; each line short. */
+.setting p {
+  margin: 0 0 6px;
+}
+
+.about-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+/* About's update line (update-view.ts), under the version: what a check found, then its buttons. */
+.update-row {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin: 2px 0 10px;
+}
+
+.update-row p {
+  margin: 0;
+}
+
+/* The open-source licenses (licenses-view.ts): wider than other dialogs for the license texts, the lists scrolling
+   inside it with Done in view. */
+.licenses-dialog {
+  max-width: 760px;
+}
+
+.licenses-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  max-height: min(800px, calc(100vh - 48px));
+}
+
+.licenses-body {
+  overflow-y: auto;
+}
+
+.licenses-section + .licenses-section {
+  margin-top: 20px;
+}
+
+.licenses-section h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.licenses-section .license-list {
+  margin-top: 0;
+}
+
+/* Each entry reads as text, its name, version and license on one line as the shared list lays them out: the app's own
+   summary (above) is an accent-coloured row of columns, and its details keep a margin the list's gap already gives. */
+.license-list details {
+  margin-top: 0;
+}
+
+.license-list summary {
+  display: list-item;
+  min-height: 0;
+  color: var(--text);
+}
+
+/* What's new (whats-new-view.ts): each version's lines, under its number when there are several; a long list
+   scrolls inside the dialog, its buttons in view. */
+.whats-new[open] {
+  display: flex;
+  flex-direction: column;
+  max-height: min(640px, calc(100vh - 48px));
+}
+
+.whats-new-body {
+  overflow-y: auto;
+}
+
+.whats-new-lines {
+  margin: 0 0 12px;
+  padding-left: 1.25em;
+}
+
+.whats-new-lines li + li {
+  margin-top: 6px;
+}
+
+.whats-new-version h3 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+
+.path {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.confirm {
+  flex-basis: 100%;
+}
+
+.dialog-actions {
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+/* What appears settles in: a notice, the song panel's content when a song is picked or made. */
+@keyframes settle-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.top-notice:not([hidden]),
+.notice,
+.song > *,
+.song-item[aria-current="true"] {
+  animation: settle-in var(--settle) var(--ease-out);
+}
+
+/* The song playing: its row in the list shows three bars moving to the music. */
+.song-item-title .playing {
+  display: inline-flex;
+  gap: 2px;
+  align-items: flex-end;
+  height: 0.8em;
+  margin-left: 8px;
+  vertical-align: baseline;
+}
+
+.song-item-title .playing span {
+  width: 3px;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--accent);
+  animation: playing-bar 900ms ease-in-out infinite;
+  transform-origin: bottom;
+}
+
+.song-item-title .playing span:nth-child(2) {
+  animation-delay: -300ms;
+}
+
+.song-item-title .playing span:nth-child(3) {
+  animation-delay: -600ms;
+}
+
+@keyframes playing-bar {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+/* The player bar (player-bar.ts): at the window's foot, under every screen that plays a song. */
+.player-bar {
+  flex: none;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.player-bar-inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: var(--content-width);
+  min-height: 64px;
+  margin: 0 auto;
+  padding: 8px 16px;
+}
+
+.player-titles {
+  display: grid;
+  flex: 0 1 220px;
+  min-width: 0;
+}
+
+.player-song {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-take:empty {
+  display: none;
+}
+
+button.player-play {
+  display: grid;
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+  place-items: center;
+  border-color: var(--accent);
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+button.player-play svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+button.player-play:hover:not(:disabled) {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+
+.player-time {
+  min-width: 2.8em;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* The song's shape, with the seek slider over it: unseen, but it takes the mouse and the keyboard. */
+.wave {
+  position: relative;
+  flex: 1;
+  min-width: 80px;
+  height: 44px;
+}
+
+.wave canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.wave-seek {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.wave:has(.wave-seek:focus-visible) {
+  border-radius: 4px;
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.player-volume {
+  width: 90px;
+  height: 24px; /* the least a control takes to press (WCAG 2.5.8); its track stays thin */
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+@media (max-width: 820px) {
+  .player-titles {
+    flex-basis: 160px;
+  }
+
+  .player-volume {
+    width: 60px;
+  }
+}
+
+/* In a narrow window the title takes its own row, so neither it nor the shape is squeezed. */
+@media (max-width: 600px) {
+  .player-bar-inner {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .player-titles {
+    flex-basis: 100%;
+  }
+}
+
+/* The song list's search box, above the rows. */
+.songs input[type="search"] {
+  margin-bottom: 10px;
+}
+
+/* Less motion, when the person's system asks for it: changes happen at once, nothing bounces. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+
+  button:active:not(:disabled) {
+    transform: none;
+  }
+}
+

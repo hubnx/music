@@ -1,0 +1,53 @@
+# The lyrics filter's German list (engine/music_engine/lyrics_filter.py): one term a line, lower case or
+# as written. From the List of Dirty, Naughty, Obscene, and Otherwise Bad Words at commit 5faf2ba42d7b1c0977169ec3611df25a3c08eb13
+# (https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words, CC BY 4.0), changed:
+# entries whose everyday meaning would cut innocent lines taken out, and some added (README.md).
+analritter
+arschficker
+arschlecker
+arschloch
+arschlöcher
+bumsen
+fick
+ficken
+fickst
+fickt
+fickte
+flittchen
+fotze
+gefickt
+hure
+hurensohn
+hurensöhne
+kampflesbe
+kanake
+MILF
+morgenlatte
+muschi
+möse
+neger
+nigger
+nippel
+nutte
+onanieren
+orgasmus
+penis
+pimmel
+pimpern
+pissen
+pisser
+poppen
+porno
+scheiß
+scheiss
+scheiße
+scheisse
+scheisser
+schlampe
+schwanzlutscher
+schwuchtel
+tittchen
+titten
+wichse
+wichsen
+wichser

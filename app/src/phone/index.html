@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Send to your phone's page, served by the app on the home network (electron/phone-server.ts, which sends the
+         same policy as a header): only its own files, nothing from the internet. -->
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'" />
+    <title></title>
+    <link rel="stylesheet" href="./phone.css" />
+    <script type="module" src="./phone.ts"></script>
+  </head>
+  <body>
+    <header class="brand">
+      <img id="brand-icon" alt="" width="20" height="20" />
+      <span id="brand-name"></span>
+    </header>
+    <main id="phone"></main>
+  </body>
+</html>

@@ -1,0 +1,48 @@
+/* hubnx Music's colors, light and dark following the system: the one source for the app's window
+   (app/src/styles.css) and the website (site/src/styles.css). */
+:root {
+  color-scheme: light dark;
+  --page: #ffffff;
+  --surface: #f7f7f9;
+  --surface-2: #eeeef2; /* a panel inside a surface: the licenses list's texts (app/scripts/licenses/licenses.css) */
+  --text: #18181b;
+  --muted: #5d5d66;
+  --line: #e4e4e9;
+  --line-strong: #c9c9d1;
+  --input: #ffffff;
+  --button: #ffffff;
+  --hover: #ececf1;
+  --selected: #e6e3ff;
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --on-accent: #ffffff;
+  --accent-text: #4338ca;
+  --focus: #818cf8;
+  --danger: #b42318;
+  --notice-background: #fff7e6;
+  --notice-line: #f0cf86;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #17171b;
+    --surface: #1f1f24;
+    --surface-2: #2a2a31;
+    --text: #ececf1;
+    --muted: #a1a1aa;
+    --line: #2e2e35;
+    --line-strong: #4a4a54;
+    --input: #141418;
+    --button: #26262c;
+    --hover: #2a2a31;
+    --selected: #2f2b5c;
+    /* White on it passes 4.5:1, and it stands 3:1 from the surfaces (review, 2026-11-03: #6d64f5 gave 4.38). */
+    --accent: #6159f0;
+    --accent-hover: #5850ec;
+    --accent-text: #a5a1ff;
+    --focus: #8b84ff;
+    --danger: #d9473b;
+    --notice-background: #2b2414;
+    --notice-line: #6b5520;
+  }
+}

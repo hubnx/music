@@ -1,0 +1,31 @@
+# How long Demucs takes to separate a song's voice on an Apple chip (engine/demucs_timing.py): the "voice first" hearing's
+# cost limit, at most 30 s on a Mac. This Mac has an Intel chip and no paid
+# machine runs tests (decided 2026-11-12), so GitHub's Apple-chip machine measures it, on the chip's GPU if its virtual machine lets
+# PyTorch reach it, else on the processor (an upper bound); the log says which. Started by hand only: macOS minutes count
+# ten times against the free plan's. The times are printed in the run's log (the free plan's artifact storage is full).
+name: demucs-timing
+
+on:
+  workflow_dispatch:
+
+jobs:
+  time:
+    runs-on: macos-latest # an Apple chip; macos-14 is retired ("not supported", 2026-11-18)
+    timeout-minutes: 30
+    permissions:
+      contents: write # the draft release store-songs, as windows-store.yml reads it
+    steps:
+      - uses: actions/checkout@v7
+      - name: The store songs (made on a Modal card), from the draft release store-songs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download store-songs --repo "$GITHUB_REPOSITORY" --pattern store-songs.tar --dir "$RUNNER_TEMP"
+          mkdir -p "$RUNNER_TEMP/songs"
+          tar -xf "$RUNNER_TEMP/store-songs.tar" -C "$RUNNER_TEMP/songs"
+      - name: uv, the version the app carries
+        run: curl -LsSf "https://astral.sh/uv/$(cat engine/uv-version.txt)/install.sh" | env UV_UNMANAGED_INSTALL="$RUNNER_TEMP/uv" sh
+      - name: Demucs, timed on three songs
+        run: |
+          "$RUNNER_TEMP/uv/uv" run --no-project --python 3.11 --with torch==2.7.1 --with torchaudio==2.7.1 --with demucs==4.0.1 \
+            --with soundfile --with "numpy<2.3" python engine/demucs_timing.py "$RUNNER_TEMP/songs" 3

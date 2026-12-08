@@ -1,0 +1,94 @@
+# The lyrics filter's Italian list (engine/music_engine/lyrics_filter.py): one term a line, lower case or
+# as written. From the List of Dirty, Naughty, Obscene, and Otherwise Bad Words at commit 5faf2ba42d7b1c0977169ec3611df25a3c08eb13
+# (https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words, CC BY 4.0), changed:
+# entries whose everyday meaning would cut innocent lines taken out, and some added (README.md).
+allupato
+ammucchiata
+anale
+arrapato
+arrusa
+arruso
+bagascia
+bagassa
+baldracca
+battona
+belino
+bocchinara
+bocchino
+bucaiolo
+busone
+cagna
+cazzata
+cazzo
+cazzone
+checca
+chiavare
+chiavata
+ciucciami il cazzo
+coglione
+coglioni
+culattone
+ditalino
+fanculo
+fica
+fiche
+figa
+fighe
+figlio di puttana
+figone
+fottere
+fottersi
+fregna
+frocio
+froscio
+guardone
+incazzarsi
+incoglionirsi
+leccaculo
+merda
+merdata
+merdoso
+mignotta
+minchia
+minchione
+mussa
+nerchia
+padulo
+patonza
+pincare
+pinnolone
+pisciare
+piscio
+pompino
+porca madonna
+porca puttana
+porco due
+porco zio
+potta
+puppami
+puttana
+recchione
+rincoglionire
+sborra
+sborrata
+sborrone
+scopare
+scopata
+socmel
+sorca
+spompinare
+sticchio
+stronza
+stronzata
+stronzo
+succhiami
+sveltina
+sverginare
+terrone
+testa di cazzo
+tette
+troia
+trombare
+vaffanculo
+zinne
+zoccola
