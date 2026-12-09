@@ -57,11 +57,11 @@ describe("Send just my numbers", () => {
   it("is the fixed subject, then the counts, setup's running time, the computer and the copy, and nothing else", () => {
     const message = numbersMessage({ system, copy: "the Mac App Store", computer: "Apple M3 Pro, 36 GB", setup: "14 minutes, in 2 sittings",
       firstWeek: "First week: 6 songs, 9 takes", songTime: "typically 62 s for a 3-minute song (the last 5)",
-      bestTake: "3 made, 2 offered, 1 played, 6 more lines sung in those played; 4 one-line gains not offered",
+      bestTake: "3 made in the background to compare, 2 offered, 1 played, singing 6 more lines in all; 4 sang only one more line and weren't offered",
       lineFix: "3 lines offered, 2 asked, 1 fixed", failures: "3; a report opened after one 1 time, sent 1", videos: null,
       phone: phoneLine({ sessions: 2, connected: 1, played: 3, saved: 1, noPhone: 1 }), locale: "zh-TW", theme: "dark" });
     expect(message).toBe("First-week numbers\nFirst week: 6 songs, 9 takes\nSetup: 14 minutes, in 2 sittings\n"
-      + "Songs: typically 62 s for a 3-minute song (the last 5)\nExtra takes: 3 made, 2 offered, 1 played, 6 more lines sung in those played; 4 one-line gains not offered\n"
+      + "Time per song: typically 62 s for a 3-minute song (the last 5)\nExtra takes: 3 made in the background to compare, 2 offered, 1 played, singing 6 more lines in all; 4 sang only one more line and weren't offered\n"
       + "Fix this line: 3 lines offered, 2 asked, 1 fixed\nFailures: 3; a report opened after one 1 time, sent 1\n"
       + "Send to your phone: 2 codes shown, 1 phone in, 3 songs played, 1 file saved; 1 time no phone reached it\nComputer: Apple M3 Pro, 36 GB\nhubnx Music 0.1.9, from the Mac App Store · macOS 15.7.1 · arm64\nLanguage and look: zh-TW, dark"); // all the route carries, shown
     expect(feedbackRequest({ kind: null, message, email: "", context: { locale: "en-US", theme: "light" } }).subject).toBe(NUMBERS_SUBJECT); // the digest counts it by this
@@ -70,7 +70,7 @@ describe("Send just my numbers", () => {
   it("says so when setup wasn't timed, on a copy set up before 0.1.34", () => {
     expect(numbersMessage({ system, copy: "the website", computer: null, setup: null, firstWeek: "First week: 0 songs, 0 takes", songTime: null,
       bestTake: bestTakeLine(undefined), lineFix: lineFixLine(undefined), failures: failuresLine(undefined), videos: null, phone: phoneLine(undefined), locale: "en-US", theme: "light" }))
-      .toMatch(/Setup: not timed \(set up before 0\.1\.34\)\nSongs: none made yet\nExtra takes: 0 made[^\n]*\nComputer: not known yet/); // no Fix this line before a line was asked
+      .toMatch(/Setup: not timed \(set up before 0\.1\.34\)\nTime per song: not timed \(no whole song in the library\)\nExtra takes: none yet\nComputer: not known yet/); // no Fix this line before a line was asked
   });
 
   it("name a store's copy, which runs and updates differently", () => {
@@ -94,7 +94,7 @@ describe("the numbers' lines on songs and the best take first", () => {
     expect(lineFixLine(undefined)).toBeNull();
     expect(failuresLine(undefined)).toBeNull();
     expect(failuresLine({ failures: 2, opened: 2, sent: 1 })).toBe("2; a report opened after one 2 times, sent 1");
-    expect(bestTakeLine(undefined)).toBe("0 made, 0 offered, 0 played, 0 more lines sung in those played; 0 one-line gains not offered");
-    expect(bestTakeLine({ extras: 1, offers: 1, played: 1, linesGained: 1, smallGains: 1 })).toBe("1 made, 1 offered, 1 played, 1 more line sung in those played; 1 one-line gain not offered");
+    expect(bestTakeLine(undefined)).toBe("none yet");
+    expect(bestTakeLine({ extras: 1, offers: 1, played: 1, linesGained: 1, smallGains: 1 })).toBe("1 made in the background to compare, 1 offered, 1 played, singing 1 more line in all; 1 sang only one more line and wasn't offered");
   });
 });

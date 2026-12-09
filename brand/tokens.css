@@ -42,6 +42,7 @@
   --control-sm: 32px;
   --control-md: 40px;
   --control-lg: 48px;
+  --control-touch: 44px; /* a finger's press on a phone (Apple's guidelines): links and lines on a touch screen */
 
   /* Widths: the composer and the song list beside the song; a line of reading; dialogs; the website's page. */
   --composer-width: 380px;

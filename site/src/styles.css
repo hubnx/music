@@ -130,6 +130,18 @@ main {
   padding-bottom: var(--space-8);
 }
 
+/* On a touch screen the header's and footer's links take a finger's press, which their line alone doesn't
+   (the test chat, 2026-12-09: 30 to 40 px on a phone). */
+@media (pointer: coarse) {
+  .site-nav a,
+  .site-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-touch);
+    padding-block: 0;
+  }
+}
+
 /* Buttons: the main one (accent) and the secondary one, the app's two kinds, at the main button's height. Text laid out
    as text, centered by align-content, not as a flex box: a flex box made a new tab's "↗" its own item, alone on the
    right when the words wrapped (the Store's button at 1024 px). */
@@ -606,7 +618,10 @@ code {
 }
 
 .feedback-form .choice input {
+  width: 18px; /* the app's own box, where the browser's is 13 px */
+  height: 18px;
   margin: 0; /* flush with the labels above and below */
+  accent-color: var(--accent);
 }
 
 .feedback-form textarea,

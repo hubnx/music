@@ -22,8 +22,8 @@ export function openFeedback(api: MusicApi, dialog: HTMLDialogElement, opening: 
   const topic = opening.topic ?? "feedback";
   const text = words.feedbackDialog;
   const report = topic === "song_report" ? words.reportDialog : null;
-  const kind = (value: "problem" | "idea", label: string) =>
-    element("label", { className: "choice" }, element("input", { type: "radio", name: "feedback-kind", value, checked: opening.kind === value }), label);
+  const kind = (value: "problem" | "idea", label: string) => element("label", { className: "choice" },
+    element("input", { type: "radio", name: "feedback-kind", value, checked: opening.kind === value, onchange: () => followKind(value) }), label);
   const message = element("textarea", { id: "feedback-message", rows: 5, maxLength: FEEDBACK_LIMITS.longestMessage, value: opening.message ?? "" });
   const email = element("input", { id: "feedback-email", type: "email", maxLength: FEEDBACK_LIMITS.longestEmail, autocomplete: "email" });
   const include = element("input", { id: "feedback-details", type: "checkbox" });
@@ -44,7 +44,18 @@ export function openFeedback(api: MusicApi, dialog: HTMLDialogElement, opening: 
       details.hidden = !include.checked;
     });
   };
-  include.onchange = showDetails;
+  // The details follow what it's about until the person ticks or unticks them: an idea needs no logs, and a problem goes
+  // back to how the form opened (the test chat, 2026-12-09: an idea from the check-in went with its logs ticked).
+  let touched = false;
+  const followKind = (value: "problem" | "idea") => {
+    if (touched) return;
+    include.checked = value === "problem" && Boolean(opening.withDetails);
+    showDetails();
+  };
+  include.onchange = () => {
+    touched = true;
+    showDetails();
+  };
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();
     if (message.value.trim().length < FEEDBACK_LIMITS.shortestMessage) {

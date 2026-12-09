@@ -105,7 +105,9 @@ export function numbersMessage(facts: { system: FeedbackSystem; copy: AppCopy; c
     NUMBERS_SUBJECT,
     facts.firstWeek,
     `Setup: ${facts.setup ?? "not timed (set up before 0.1.34)"}`,
-    `Songs: ${facts.songTime ?? "none made yet"}`,
+    // How long a song takes, from the songs still in the library: none there needn't mean none made (the test chat,
+    // 2026-12-09: "First week: 6 songs" above "Songs: none made yet").
+    `Time per song: ${facts.songTime ?? "not timed (no whole song in the library)"}`,
     `Extra takes: ${facts.bestTake}`, // "the best take first" is our name for it, which the person never saw
     ...(facts.lineFix ? [`Fix this line: ${facts.lineFix}`] : []), // once the button was shown: before, the person hasn't met it
     ...(facts.failures ? [`Failures: ${facts.failures}`] : []), // once one happened
@@ -128,11 +130,13 @@ export function songTimeLine(songs: Song[]): string | null {
   return `typically ${Math.round(perThreeMinutes[Math.floor(perThreeMinutes.length / 2)]!)} s for a 3-minute song (the last ${whole.length === 1 ? "one" : whole.length})`;
 }
 
-/** The best take first's counts, for its retro (app-api.ts › BestTakeCounts). */
+/** The best take first's counts, for its retro (app-api.ts › BestTakeCounts), in words the person reads before sending
+ * (the test chat, 2026-12-09: "0 one-line gains not offered" read as the engine's talk). */
 export function bestTakeLine(counts: BestTakeCounts | undefined): string {
   const { extras, offers, played, linesGained, smallGains } = { extras: 0, offers: 0, played: 0, linesGained: 0, smallGains: 0, ...counts };
-  return `${extras} made, ${offers} offered, ${played} played, ${linesGained} more ${linesGained === 1 ? "line" : "lines"} sung in those played; `
-    + `${smallGains} one-line ${smallGains === 1 ? "gain" : "gains"} not offered`;
+  if (!extras) return "none yet";
+  return `${extras} made in the background to compare, ${offers} offered, ${played} played, singing ${linesGained} more ${linesGained === 1 ? "line" : "lines"} in all; `
+    + `${smallGains} sang only one more line and ${smallGains === 1 ? "wasn't" : "weren't"} offered`;
 }
 
 export function videosLine(counts: VideoCounts | undefined): string | null {

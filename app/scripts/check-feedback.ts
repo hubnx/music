@@ -49,7 +49,7 @@ check(songReport.status === 200 && JSON.stringify(songReport.answer) === JSON.st
 // Send just my numbers, as the app sends it: no kind, no email, no details, its subject the fixed first line.
 const numbersBody = feedbackBody({ ...report, kind: null, details: null, message: numbersMessage({ system, copy: "the website",
   computer: "Apple M3 Pro, 36 GB", setup: "14 minutes, in 2 sittings", firstWeek: "First week: 6 songs, 9 takes", songTime: "typically 62 s for a 3-minute song (the last 5)",
-  bestTake: "3 made, 2 offered, 1 played, 6 more lines sung in those played; 4 one-line gains not offered", lineFix: "3 lines offered, 2 asked, 1 fixed", failures: "3; a report opened after one 1 time, sent 1", videos: null,
+  bestTake: "3 made in the background to compare, 2 offered, 1 played, singing 6 more lines in all; 4 sang only one more line and weren't offered", lineFix: "3 lines offered, 2 asked, 1 fixed", failures: "3; a report opened after one 1 time, sent 1", videos: null,
   phone: "2 codes shown, 1 phone in, 3 songs played, 1 file saved; 1 time no phone reached it", locale: "en-US", theme: "light" }) }, system);
 const numbers = await post(numbersBody);
 check(numbers.status === 200 && JSON.stringify(numbers.answer) === JSON.stringify({ sent: false, dryRun: true }) && numbersBody.subject === NUMBERS_SUBJECT,

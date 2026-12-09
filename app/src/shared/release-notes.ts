@@ -19,6 +19,15 @@ export interface ReleaseNote {
 // about: a store copy has no Check for updates, which its store's listing would otherwise promise.
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "0.1.51",
+    lines: [
+      "On a tall window, Make song now sits right under the last field, and stays at the foot only when the fields scroll.",
+      "Feedback marked as an idea no longer includes this computer's details unless you tick them.",
+      "When takes come out with almost no singing, the note has its own Send feedback button.",
+      "Send just my numbers reads more plainly, and no longer says no songs were made when you made some and deleted them.",
+    ],
+  },
+  {
     version: "0.1.50",
     lines: [
       "A cleaner look: every screen now shares one set of sizes, spacing and buttons.",

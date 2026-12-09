@@ -501,7 +501,8 @@ export const words = {
     retrying: "The first try's singing was hard to make out; trying again…",
     ready: (take: number) => `Take ${take} is ready.`,
     // Report this song carries no song, title or lyrics (the privacy page), so it can't promise a look at the song.
-    noSinging: "We couldn't make out much singing in these takes. Try other words or another style, and tell us if it keeps happening (Settings › Send feedback).",
+    noSinging: "We couldn't make out much singing in these takes. Try other words or another style, and tell us if it keeps happening.",
+    noSingingBegun: "Several takes of a song in a row came out with almost no singing. ",
   },
   // Send just my numbers (src/numbers-view.ts): the whole message shown first, sent only when pressed.
   numbers: {

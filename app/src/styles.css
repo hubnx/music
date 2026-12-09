@@ -581,18 +581,19 @@ main:has(> .studio) {
   border-top: var(--hairline);
 }
 
-/* Side by side, the composer fills its column: the fields scroll, the footer stays at the foot. */
+/* Side by side, Make song follows the last field; only when the fields outgrow the column do they scroll, the footer
+   held at its foot (the test chat, 2026-12-09: at 1920 × 1080 the button sat 450 px below Length). */
 @media (min-width: 821px) {
   .column-make {
     overflow: hidden;
   }
 
   .column-make > .make {
-    height: 100%;
+    max-height: 100%;
   }
 
   .make-fields {
-    flex: 1;
+    flex: 0 1 auto;
     min-height: 0;
     overflow-y: auto;
   }

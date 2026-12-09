@@ -10,7 +10,8 @@
  * and the song's panel is drawn.
  */
 import { extrasAllowed, GUARD_RETRIES, offerFor, voiceless, worthOffering, type Power } from "./best-take.ts";
-import { button, element } from "./dom.ts";
+import { button, element, required } from "./dom.ts";
+import { openFeedback } from "./feedback-view.ts";
 import type { MusicApi, Song, SongProgress } from "./shared/app-api.ts";
 import { takeKey } from "./takes.ts";
 import { words } from "./words.ts";
@@ -184,7 +185,12 @@ export class BestTakeView {
     const chain = this.chain;
     const key = takeKey(song);
     if (!chain || (key !== chain.person && !chain.extras.includes(key))) return null;
-    if (this.noSinging) return element("p", { className: "notice best-take", textContent: words.bestTake.noSinging });
+    // Its own Send feedback, the form begun and opened as a problem (the test chat, 2026-12-09: the note sent people to Settings).
+    if (this.noSinging) {
+      return element("p", { className: "notice best-take" }, `${words.bestTake.noSinging} `,
+        button(words.sendFeedback, () => openFeedback(this.api, required<HTMLDialogElement>("#feedback"),
+          { kind: "problem", message: words.bestTake.noSingingBegun, withDetails: true })));
+    }
     const others = [chain.person, ...chain.extras].filter((each) => each !== key).flatMap((each) => {
       const take = this.studio.songByKey(each);
       return take ? [take] : [];

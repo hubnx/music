@@ -230,7 +230,7 @@ button:disabled {
 .lyrics-line.timed {
   display: block;
   width: auto;
-  min-height: 44px; /* a finger's press (Apple's guidelines), the line's own height on a phone */
+  min-height: var(--control-touch); /* the line's own height on a phone */
   margin-left: calc(-1 * var(--space-2));
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
