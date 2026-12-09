@@ -35,6 +35,18 @@ const APPLE_PRIVATE_SYMBOLS = ["_dcabs1_", "_lsame_", "_xerbla_array__"];
 // So SciPy comes from its macOS 12 wheel instead, which carries its own OpenBLAS, its symbols prefixed (scipy_…), and
 // imports nothing of Accelerate's LAPACK.
 const SCIPY_MACOS = "12.0";
+// Apple's automated review reads the text "itms-services" (iOS's install-an-app address) in any carried file as the
+// app installing code (2.5.2, the store's 0.1.48, rejected 2026-12-08), though only two address tables name it:
+// CPython's urllib.parse and Werkzeug's urls, which keeps an address's "//" for it. CPython's own App Store builds
+// remove the same entry (its configure option --with-app-store-compliance, 3.13). Each is removed below, failing loudly
+// if its text changes, and the build refuses any carried file that still holds the string (refusedStrings).
+const APPLE_REFUSED_STRINGS = ["itms-services"];
+const ADDRESS_TABLE_EDITS = [
+  { file: "python/lib/python3.12/urllib/parse.py", from: "'ws', 'wss', 'itms-services']", to: "'ws', 'wss']" },
+  { file: "packages/werkzeug/urls.py",
+    from: "# Python < 3.12\n# itms-services was worked around in previous iri_to_uri implementations, but\n# we can tell Python directly that it needs to preserve the //.\nif \"itms-services\" not in urllib.parse.uses_netloc:\n    urllib.parse.uses_netloc.append(\"itms-services\")\n",
+    to: "" },
+];
 // What the app needs of Python at run time: the rest (its tests, Tk and IDLE, headers, a static library) is a
 // hundred megabytes, and Tk's libraries more code to sign.
 const NOT_CARRIED = ["include", "share", "lib/python3.12/test", "lib/python3.12/idlelib", "lib/python3.12/tkinter",
@@ -108,6 +120,17 @@ export function buildCarriedPython(arch: CarriedArch): Carried {
     packages = licences(packagesFolder);
   }
 
+  for (const edit of ADDRESS_TABLE_EDITS) {
+    const file = path.join(out, edit.file);
+    if (!existsSync(file)) continue;
+    const text = readFileSync(file, "utf8");
+    if (!text.includes(edit.from)) {
+      if (APPLE_REFUSED_STRINGS.some((refused) => text.includes(refused))) throw new Error(`CARRIED_EDIT_STALE: ${edit.file} changed; remove its ${APPLE_REFUSED_STRINGS.join(", ")} again by hand`);
+      continue;
+    }
+    writeFileSync(file, text.replace(edit.from, edit.to));
+  }
+
   // Bytecode for every module, checked by hash rather than time: the installer keeps no file times, and a sealed
   // bundle can't take the files Python would write. Bytecode is the same on every machine for one Python version,
   // so this Mac's 3.12 compiles it. A few test files written for older Pythons don't compile, and needn't.
@@ -121,6 +144,8 @@ export function buildCarriedPython(arch: CarriedArch): Carried {
   const machO = machOFiles(out);
   const flagged = privateImports(out, machO, arch);
   if (flagged.length) throw new Error(`CARRIED_PRIVATE_SYMBOLS: Apple's review refuses these imports: ${flagged.slice(0, 10).join("; ")}`);
+  const refused = refusedStrings(out);
+  if (refused.length) throw new Error(`CARRIED_REFUSED_STRING: Apple's review refuses these files: ${refused.slice(0, 10).join("; ")}`);
   const wrongArch = machO.filter((file) => !execFileSync("lipo", ["-archs", path.join(out, file)], { encoding: "utf8" }).split(/\s+/).includes(arch === "arm64" ? "arm64" : "x86_64"));
   if (wrongArch.length) throw new Error(`CARRIED_WRONG_ARCH: built for another machine: ${wrongArch.slice(0, 10).join(", ")}`);
   const carried: Carried = { arch, python, packages, machO, bytes: folderBytes(out) };
@@ -133,6 +158,15 @@ export function privateImports(root: string, machO: string[], arch: CarriedArch)
   return machO.flatMap((file) => {
     const imports = spawnSync("nm", ["-u", "-arch", arch === "arm64" ? "arm64" : "x86_64", path.join(root, file)], { encoding: "utf8" }).stdout ?? "";
     return imports.split("\n").map((line) => line.trim()).filter((name) => APPLE_PRIVATE_SYMBOLS.includes(name)).map((name) => `${file}: ${name}`);
+  });
+}
+
+/** Each carried file, text or binary, that holds a string Apple's review refuses: "file: string". */
+export function refusedStrings(root: string): string[] {
+  return APPLE_REFUSED_STRINGS.flatMap((refused) => {
+    const found = spawnSync("grep", ["-rlaF", refused, root], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    if (found.status !== 0 && found.status !== 1) throw new Error(`CARRIED_SCAN_FAILED: grep ${refused}: ${found.stderr || found.error}`);
+    return (found.stdout ?? "").split("\n").filter(Boolean).map((file) => `${path.relative(root, file)}: ${refused}`);
   });
 }
 
