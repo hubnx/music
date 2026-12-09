@@ -19,6 +19,14 @@ export interface ReleaseNote {
 // about: a store copy has no Check for updates, which its store's listing would otherwise promise.
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "0.1.50",
+    lines: [
+      "A cleaner look: every screen now shares one set of sizes, spacing and buttons.",
+      "A song's buttons sit in two labelled groups, Remake and Save and share, and Make song stays in view at the foot of the composer.",
+      "The lyrics choice now reads Write for me, My lyrics or No singing.",
+    ],
+  },
+  {
     version: "0.1.49",
     lines: [
       "hubnx Music is open source now: its code is on GitHub for anyone to read, check and improve.",

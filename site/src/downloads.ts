@@ -107,11 +107,13 @@ export function renderDownloads(): string {
     const fileLine = storeFirst ? `Or <a href="${fileHref}" download>the installer</a>, version ${version} (${megabytes(file)} MB)${alsoLink}` : `Version ${version} · ${megabytes(file)} MB${alsoLink}`;
     return `<section class="card download" data-system="${download.system}">
           <h3>${download.title}<span class="yours" hidden>For this computer</span></h3>
-          <ul class="needs">${needs}</ul>
-          <p class="speed">${download.speed}</p>
           ${button}
-          <p class="file">${fileLine}</p>
-          <p class="first-open">${storeFirst ? store.firstOpen : download.firstOpen}</p>
+          <div class="download-details">
+            <p class="file">${fileLine}</p>
+            <ul class="needs">${needs}</ul>
+            <p class="speed">${download.speed}</p>
+            <p class="first-open">${storeFirst ? store.firstOpen : download.firstOpen}</p>
+          </div>
         </section>`;
   }).join("\n        ");
 }

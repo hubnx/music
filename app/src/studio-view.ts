@@ -133,7 +133,8 @@ export class Studio {
       },
     });
     this.cancelButton.hidden = true;
-    const form = element("form", { className: "card make", onsubmit: (event: SubmitEvent) => this.submit(event) },
+    // The fields scroll on their own above the footer, so nothing slides under Make song (check-layout.ts's overlaps).
+    const form = element("form", { className: "card make", onsubmit: (event: SubmitEvent) => this.submit(event) }, element("div", { className: "make-fields" },
       element("h1", { textContent: words.make.heading }),
       element("div", { className: "field" },
         element("label", { htmlFor: "idea", textContent: words.make.ideaLabel }),
@@ -159,11 +160,13 @@ export class Studio {
       this.nameField,
       this.lyricsChoices(),
       this.myLyricsField,
-      element("div", { className: "field" }, element("label", { htmlFor: "length", textContent: words.make.lengthLabel }), this.length),
-      element("div", { className: "actions" }, this.makeButton, this.cancelButton),
-      this.formMessage,
-      this.failureOffer,
-      this.progress);
+      element("div", { className: "field" }, element("label", { htmlFor: "length", textContent: words.make.lengthLabel }), this.length)),
+      // Make song at the composer's foot, always in view, what it's doing and any failure above it.
+      element("div", { className: "make-footer" },
+        this.progress,
+        this.formMessage,
+        this.failureOffer,
+        element("div", { className: "actions" }, this.makeButton, this.cancelButton)));
     const list = element("aside", { className: "card songs", attributes: { "aria-labelledby": "songs-heading" } },
       element("h2", { id: "songs-heading" }, words.songs.heading, " ", this.songCount),
       this.search,
@@ -678,20 +681,16 @@ export class Studio {
       element("p", { className: "hint", textContent: words.song.madeIn(songLength(song.lengthSeconds), shortDate(song.madeAt), Math.round(song.secondsToMake)) }),
       ...lengthNotes(song),
       this.shown.takes,
-      element("div", { className: "song-actions" },
+      // Every action in view, in two named groups (no hidden menus, no wall of equal boxes).
+      actionGroup("remake-group", words.song.remakeGroup, element("div", { className: "song-actions" },
         button(words.song.another, () => this.another(song)),
         button(words.song.restyle, () => {
           restyle.hidden = !restyle.hidden;
           if (!restyle.hidden) restyle.querySelector("input")?.focus();
         }),
-        button(words.song.remake, () => this.remake(song))),
+        button(words.song.remake, () => this.remake(song)))),
       restyle,
-      this.shown.saves,
-      element("div", { className: "song-links" },
-        button(words.song.showInFolder, () => void this.api.showInFolder(song.id), "quiet"),
-        button(takes.length > 1 ? words.song.moveTakeToTrash : words.song.moveToTrash, () => void this.moveToTrash(song, takes), "quiet"),
-        // Microsoft's policy 11.16: a way to report what the AI made (docs/features/feedback-and-support.md).
-        button(words.song.report, () => openFeedback(this.api, required<HTMLDialogElement>("#feedback"), { topic: "song_report" }), "quiet")),
+      actionGroup("save-group", words.song.saveGroup, this.shown.saves),
       this.songMessage,
       element("h3", { textContent: words.song.lyrics }),
       this.shown.lyrics,
@@ -701,7 +700,12 @@ export class Studio {
         ...(song.madeFrom ? [element("p", { textContent: madeFromWords(song.madeFrom, takes) })] : []),
         element("p", { textContent: song.idea.trim() ? words.song.fromIdea(song.idea.trim()) : words.song.fromSurprise }),
         ...about.map((line) => element("p", { textContent: line })),
-        element("p", { textContent: words.settingsDialog.rightsShort })));
+        element("p", { textContent: words.settingsDialog.rightsShort })),
+      element("div", { className: "song-links" },
+        button(words.song.showInFolder, () => void this.api.showInFolder(song.id), "quiet"),
+        // Microsoft's policy 11.16: a way to report what the AI made (docs/features/feedback-and-support.md).
+        button(words.song.report, () => openFeedback(this.api, required<HTMLDialogElement>("#feedback"), { topic: "song_report" }), "quiet"),
+        button(takes.length > 1 ? words.song.moveTakeToTrash : words.song.moveToTrash, () => void this.moveToTrash(song, takes), "quiet")));
     this.markPlaying(); // the take before stopped with its player: its bars go
     // Another song opens at its top; another take of the same song keeps the place, to compare them there.
     // Kept, the column's scroll showed a new song mid-lyrics, its title and takes out of view (2026-11-11).
@@ -796,8 +800,7 @@ export class Studio {
     // The sharing loop first (the lyric video's brief): the video and the phone, a row above the files.
     const video = button(words.song.saveVideo, () => void openLyricVideo(this.api, required<HTMLDialogElement>("#video"), song));
     const phone = button(words.phone.send, () => void this.phone.open(song.id));
-    return element("div", {}, element("div", { className: "save-buttons" }, video, phone), element("div", { className: "save-buttons" }, mp3, wav),
-      ...(cues.length ? [element("div", { className: "save-buttons" }, lrc, srt)] : []), message);
+    return element("div", {}, element("div", { className: "save-buttons" }, video, phone, mp3, wav, ...(cues.length ? [lrc, srt] : [])), message);
   }
 
   private startRename(song: Song, row: HTMLElement): void {
@@ -845,6 +848,12 @@ export class Studio {
     this.selectedId = (left.filter((take) => !this.bestTake.isUnseen(take)).at(-1) ?? left.at(-1))?.id ?? null;
     await this.refreshSongs();
   }
+}
+
+/** A named group of the song's actions: its name small above its buttons, read as the group's name. */
+function actionGroup(id: string, name: string, body: HTMLElement): HTMLElement {
+  return element("div", { className: "action-group", attributes: { role: "group", "aria-labelledby": id } },
+    element("p", { className: "action-group-name", id, textContent: name }), body);
 }
 
 /** When the words needed more time than the length chosen, the song says so once, under its title

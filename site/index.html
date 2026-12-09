@@ -20,14 +20,25 @@
       <section class="hero">
         <h1>Make full songs with vocals, on your own computer</h1>
         <p class="lead">Describe a song in a few words, or leave it to chance: %APP_NAME% writes the lyrics and makes the music, singing included. It's free, with no account and no limits, and your songs stay on your computer.</p>
+        <div class="hero-actions">
+          <a class="button" href="#download">Download free</a>
+          <a class="button secondary" href="#examples">Hear what it makes</a>
+        </div>
+        <p class="hero-note muted">For Macs with an Apple chip and PCs with an NVIDIA card · open source</p>
+        <picture class="hero-picture">
+          <source srcset="/pictures/song-dark-800.webp 800w, /pictures/song-dark-1200.webp 1200w" sizes="100vw" media="(max-width: 600px) and (prefers-color-scheme: dark)" width="800" height="836" />
+          <source srcset="/pictures/song-light-800.webp 800w, /pictures/song-light-1200.webp 1200w" sizes="100vw" media="(max-width: 600px)" width="800" height="836" />
+          <source srcset="/pictures/app-dark-1440.webp 1440w, /pictures/app-dark-2160.webp 2160w" sizes="(min-width: 1180px) 1120px, 100vw" media="(prefers-color-scheme: dark)" />
+          <img src="/pictures/app-light-1440.webp" srcset="/pictures/app-light-1440.webp 1440w, /pictures/app-light-2160.webp 2160w" sizes="(min-width: 1180px) 1120px, 100vw" width="1440" height="900" alt="The %APP_NAME% window: a song's lyrics lit line by line as it plays, the description to make a song on the left, your songs on the right" fetchpriority="high" />
+        </picture>
       </section>
 
       <section id="examples" class="part">
         <h2>Hear what it makes</h2>
-        <p>Songs %APP_NAME% made from a few words, on a rented graphics card: each the best of three takes, as you'd keep your favorite, and nothing edited afterwards.</p>
-        <div class="cards examples">
+        <p class="section-intro">Songs %APP_NAME% made from a few words, on a rented graphics card: each the best of three takes, as you'd keep your favorite, and nothing edited afterwards.</p>
+        <ul class="examples">
           <!--examples-->
-        </div>
+        </ul>
       </section>
 
       <section id="download" class="part">
@@ -40,16 +51,16 @@
 
       <section id="how-it-works" class="part">
         <h2>How it works</h2>
-        <ol class="cards three steps">
-          <li class="card">
+        <ol class="steps">
+          <li>
             <h3>Set up once</h3>
             <p>The first time, %APP_NAME% downloads what it needs to make music: about %MAC_GIGABYTES% GB on a Mac, %PC_GIGABYTES% GB on Windows or Linux. After that, it works without the internet.</p>
           </li>
-          <li class="card">
+          <li>
             <h3>Describe your song</h3>
             <p>A few words, like “a happy summer pop song about a road trip”, or nothing for a surprise. Use your own lyrics or no singing, and pick a length.</p>
           </li>
-          <li class="card">
+          <li>
             <h3>Keep it</h3>
             <p>Play it, save it as MP3 or WAV, or make another take. Every song stays in the %APP_NAME% folder in your Music folder.</p>
           </li>
@@ -59,34 +70,34 @@
       <section id="questions" class="part">
         <h2>Questions</h2>
         <div class="questions">
-          <div>
-            <h3>Is it really free?</h3>
+          <details>
+            <summary>Is it really free?</summary>
             <p>Yes: no account, no limits, no ads and no watermark. It's a free app from <a href="/about/">Hub Nexus</a>.</p>
-          </div>
-          <div id="your-songs">
-            <h3>Can I use the songs I make?</h3>
+          </details>
+          <details id="your-songs">
+            <summary>Can I use the songs I make?</summary>
             <p><!--rights--></p>
-          </div>
-          <div>
-            <h3>Does anything leave my computer?</h3>
+          </details>
+          <details>
+            <summary>Does anything leave my computer?</summary>
             <p>Your descriptions, lyrics and songs never do. Setting up downloads the app's parts once, and the app checks this site for updates; the sites involved see your computer's internet address, as with any download (<a href="/privacy/">which sites</a>).</p>
-          </div>
-          <div>
-            <h3>How is it different from Suno?</h3>
+          </details>
+          <details>
+            <summary>How is it different from Suno?</summary>
             <p>Suno makes songs on its own servers and needs an account, and its free plan can't download them. %APP_NAME% makes them on your computer for free, and every song is yours to keep. Suno is easier to start and sounds more polished (<a href="/suno-alternative/">the full comparison</a>).</p>
-          </div>
-          <div>
-            <h3>Which languages can it sing in?</h3>
+          </details>
+          <details>
+            <summary>Which languages can it sing in?</summary>
             <p>Name the language in your description, like “a Dutch song about the sea”, and it sings in that. Otherwise it follows the language you write in where it can tell, and your computer's language where it can't.</p>
-          </div>
-          <div>
-            <h3>How long are the songs?</h3>
+          </details>
+          <details>
+            <summary>How long are the songs?</summary>
             <p>From about 1 to 4 minutes: pick a length, or let the song decide.</p>
-          </div>
-          <div>
-            <h3>How long does setting up take?</h3>
+          </details>
+          <details>
+            <summary>How long does setting up take?</summary>
             <p>On a 100 Mbps connection, about %MAC_MINUTES% minutes on a Mac and %PC_MINUTES% on Windows or Linux, whose download is bigger. It happens once.</p>
-          </div>
+          </details>
         </div>
       </section>
 

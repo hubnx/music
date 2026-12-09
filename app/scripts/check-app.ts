@@ -264,7 +264,7 @@ try {
 
   // The words come first (docs/features/lyrics.md › Decided): 40 own lines asked at about a minute come back
   // as 2:50, and the song says so.
-  await page.getByRole("radio", { name: "Use my own lyrics" }).check();
+  await page.getByRole("radio", { name: "My lyrics" }).check();
   await page.getByLabel("Your lyrics").fill("[Verse]\n" + Array.from({ length: 40 }, (_, index) => `Line number ${index + 1} of the song`).join("\n"));
   await page.getByLabel("Length").selectOption("60");
   await makeSongAndWait(page);
@@ -281,7 +281,7 @@ try {
   await page.getByRole("button", { name: "Make another take" }).waitFor({ timeout: 120_000 });
   const exact = await loaded(page.locator(".player-bar audio"));
   check(Math.abs(exact - 45) < 0.5, `No singing is made exactly as long as asked: "Exactly 45 seconds" came back as ${exact.toFixed(1)} s`);
-  await page.getByRole("radio", { name: "Write them for me" }).check();
+  await page.getByRole("radio", { name: "Write for me" }).check();
   await page.getByLabel("Length").selectOption("");
 
   // An occasion starter (docs/features/making-songs.md): it fills the idea and asks for the name; the box says

@@ -16,7 +16,7 @@ hubnx Music's main screen has three parts: *Make a song* on the left, the song y
 
 1. **Describe your song** in a sentence, such as "an upbeat pop song about a summer road trip". Say the style, the mood and what it's about. Or leave the box empty for a surprise, or press one of the styles under it (*Upbeat pop*, *Acoustic ballad*, *Hip-hop*…), which fills the box for you; press it again for another idea in that style.
 2. **A song for someone.** Press an occasion (*Birthday*, *Wedding*, *Anniversary*, *Graduation*, *Thank you*, *Friendship*) and type their name. The box shows the line every chorus will start with, such as "Happy birthday, dear Maya", sung just as you typed the name.
-3. **Lyrics.** *Write them for me* has hubnx Music write lyrics from your idea. *Use my own lyrics* sings yours as you wrote them; you can mark parts like `[Verse]` and `[Chorus]`. *No singing* makes an instrumental.
+3. **Lyrics.** *Write for me* has hubnx Music write lyrics from your idea. *My lyrics* sings yours as you wrote them; you can mark parts like `[Verse]` and `[Chorus]`. *No singing* makes an instrumental.
 4. **Length.** *Let the song decide* fits the length to the words; or choose about 1 to 4 minutes. With *No singing*, the lengths are exact, from 30 seconds to 4 minutes, and the music ends on its own: handy under a video.
 5. **Press *Make song*.** First the lyrics are written and appear in the middle, then the music is made: the bar shows how far it is and about how long is left. *Cancel* stops it.
 

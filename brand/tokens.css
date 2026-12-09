@@ -1,0 +1,65 @@
+/* hubnx Music's design tokens: every spacing, size, corner, height and motion the app, the phone's page and the website
+   use. A value that isn't here or in colors.css is a one-off, and app/tests/style-tokens.test.ts
+   refuses it. The colors, light and dark, stay in colors.css. */
+@import "./colors.css";
+
+:root {
+  /* Spacing: a 4 px scale, and nothing between. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* Type: the system's own font; the app's sizes, then the website's larger reading sizes. */
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --text-3xl: 28px;
+  --text-reading: 17px; /* the website's body from 760 px: a page to read, not a tool */
+  --text-hero: clamp(32px, 5vw, 52px);
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-bold: 600;
+  --leading-tight: 1.25;
+  --leading: 1.5;
+  --leading-lyrics: 1.8;
+
+  /* Corners: controls, then rows, cards and dialogs, then pills and round buttons. */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-pill: 999px;
+
+  /* Heights: chips and small buttons, buttons and inputs, the one main button. */
+  --control-sm: 32px;
+  --control-md: 40px;
+  --control-lg: 48px;
+
+  /* Widths: the composer and the song list beside the song; a line of reading; dialogs; the website's page. */
+  --composer-width: 380px;
+  --list-width: 300px;
+  --reading-width: 680px;
+  --dialog-width: 560px;
+  --dialog-wide: 760px;
+  --page-width: 1120px;
+
+  /* Lines and shadows. */
+  --hairline: 1px solid var(--line);
+  --shadow-dialog: 0 24px 48px -12px rgb(0 0 0 / 0.35);
+  --shadow-main: 0 1px 2px rgb(0 0 0 / 0.12);
+  --focus-ring: 3px solid var(--focus);
+
+  /* Motion: a press answers at once, a hover in a blink, and what appears settles in without a wait
+     (a laptop test, 2026-11-04: "the buttons are all sluggish… stiff"). */
+  --quick: 120ms;
+  --settle: 220ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}

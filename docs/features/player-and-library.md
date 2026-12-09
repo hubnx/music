@@ -40,7 +40,7 @@ Decided and built:
 | **The strip of parts** above the lyrics: blocks sized to each part's length, the one being sung marked, pressing one plays from it. Its *Redo* stays beside the part's label in the lyrics. Parts that need more than one row go into an even grid instead (0.1.29) | The song's shape at a glance; one control does one job. On two rows, each row stretched its own blocks, a wide Bridge beside a narrow Chorus 3, seen in both stores' pictures (2026-11-12) |
 | **Each song row** shows length, tempo, key and date; a search box above the list finds titles, ideas and lyrics | Soundraw's labels, ace-step-ui's search |
 | **"How it was made"** under the lyrics: the app and version, the idea, style, tempo and key, and the rights line; the JSON beside the song keeps the seed and settings too | The record Donna sells as "Proof of Creation"; platforms' AI labels |
-| The form says "sung as you wrote them" under *Use my own lyrics*; the lyrics choices sit in one row | `lyrics.md` › *Decided*; room for the button |
+| The form says "sung as you wrote them" under *My lyrics*; the lyrics choices sit in one row | `lyrics.md` › *Decided*; room for the button |
 | Nothing moves without a reason written here | Suno's redesigns every few weeks are among its users' top complaints |
 
 Checked by `app/scripts/check-app.ts` (the bar seeks and stays at the foot with no page scroll, a part

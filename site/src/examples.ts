@@ -16,14 +16,20 @@ export function exampleFiles(): string[] {
   return EXAMPLE_SONGS.map((song) => path.join(EXAMPLES_FOLDER, song.file));
 }
 
+// Both drawn once; the row's class shows one (styles.css › .example.playing), so the script swaps no markup.
+const PLAY_ICONS = `<svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg><svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>`;
+
 export function renderExamples(): string {
   for (const file of exampleFiles()) {
     if (!existsSync(file)) throw new Error(`EXAMPLE_MISSING: ${file}; make it with \`pnpm examples\` (scripts/example-songs.ts)`);
   }
-  return EXAMPLE_SONGS.map((song) => `<figure class="card example">
-            <figcaption><strong>${song.title}</strong><span class="muted">${song.style}</span></figcaption>
-            <audio controls preload="none" src="/examples/${song.file}"></audio>
-          </figure>`).join("\n          ");
+  // Our own play rows, as the app's setup screen shows them (the browser's own players read 0:00 / 0:00
+  // in grey); home.ts plays them. Without scripts, each row's link still opens its song.
+  return EXAMPLE_SONGS.map((song) => `<li class="example">
+            <a class="play" href="/examples/${song.file}" data-title="${song.title}" aria-label="Play ${song.title}">${PLAY_ICONS}</a>
+            <span class="example-name"><strong>${song.title}</strong><span class="muted">${song.style}</span></span>
+            <span class="example-time muted"></span>
+          </li>`).join("\n          ");
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) console.log(exampleFiles().join("\n"));
