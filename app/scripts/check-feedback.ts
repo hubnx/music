@@ -16,7 +16,7 @@ const report: FeedbackReport = {
   kind: "problem",
   message: "A check of the feedback form, sent as a dry run.\nThe slider jumped back to the start.",
   email: "",
-  details: feedbackDetails({ system, copy: "the website", computer: "Apple M3 Pro, 36 GB", status: "ready", setup: "14 minutes, in 2 sittings", warnings: [],
+  details: feedbackDetails({ system, copy: "the website", computer: "Apple M3 Pro, 36 GB", graphics: "Apple 106b:0000", status: "ready", setup: "14 minutes, in 2 sittings", warnings: [],
     lastSong: { lengthSeconds: 171, secondsToMake: 53 }, firstWeek: "First week so far (day 3 of 7): 4 songs, 6 takes" }),
   locale: "en-US",
   theme: "light",

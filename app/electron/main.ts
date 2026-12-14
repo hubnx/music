@@ -13,6 +13,7 @@ import { logError, startAppLog } from "./app-log.ts";
 import { resolvePaths } from "./paths.ts";
 import { handlePhone } from "./phone-sharing.ts";
 import { offerApplicationsFolder } from "./applications-folder.ts";
+import { graphicsDevices, graphicsLine } from "./graphics.ts";
 import { appCopy, bestTakeLine, detailsWithLogs, failuresLine, feedbackDetails, lineFixLine, numbersMessage, phoneLine, videosLine, sendFeedback, songTimeLine, type FeedbackSystem } from "./feedback.ts";
 import { fixableLine } from "../src/shared/sung-elsewhere.ts";
 import { checkInDue, firstWeekLine, startedWeek, withTake } from "./first-week.ts";
@@ -355,6 +356,10 @@ async function start(): Promise<void> {
       system,
       copy: appCopy(process),
       computer: status.state === "ready" ? computerName(status) : null,
+      graphics: await app.getGPUInfo("basic").then((info) => graphicsLine(graphicsDevices(info)), (error: unknown) => {
+        logError("graphics_unreadable", error);
+        return "not readable";
+      }),
       status: status.state === "setting_up" ? `setting up (${status.step})` : status.state === "failed" ? `stopped (${status.error})` : status.state === "ready" ? "ready" : "not set up",
       setup: setupTimeLine(settings.setupTime),
       warnings: status.state === "ready" ? status.warnings : [],

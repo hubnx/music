@@ -89,7 +89,7 @@ an A10G) and cheaper moves on 8 GB cards, where the planner never leaves the car
 - **A local API, and through it an MCP server**, so other tools, an AI assistant among them, make songs through the
   open app on the person's computer; then **many names at once**: one occasion song made for each name of a list,
   queued (a class, a team).
-- **Test first**, each one run on a Modal card (ideas of 2026-11-12 that no rival has
+- **Test first**, each one measured in a release's card run (ideas of 2026-11-12 that no rival has
   yet): **the name said right**, a "sounds like" spelling sent to the singer while the lyrics show the real name
   (does ACE-Step sing the spelling as written?); **a few things about them**, two or three facts woven into an
   occasion song (the text model kept a given name in 3 of 80 writings, so how often do facts survive?); **two

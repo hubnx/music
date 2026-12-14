@@ -226,7 +226,11 @@ def cut(folder: Path) -> Path:
 
 @app.local_entrypoint()
 def main(gpu: str = "A10G", edit_only: bool = False):
+    import card_runs  # here only: the card's machine needs no copy of it
     import check_on_modal  # its fresh_folder, here only: the machine has no copy of it
+
+    if not edit_only:  # --edit-only cuts the last film on this Mac, without a card
+        card_runs.allow("demo_video.py")
 
     folder = MUSIC / "local" / "demo-video" / check_linux_app.VERSION
     if not edit_only:

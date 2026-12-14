@@ -156,6 +156,10 @@ def measure(takes: list[dict]) -> None:
 
 @app.local_entrypoint()
 def main(gpu: str = "L4", measure_only: bool = False):
+    import card_runs  # here only: the card's machine needs no copy of it
+
+    if not measure_only:  # --measure-only scores the last run's transcripts on this Mac, without a card
+        card_runs.allow("check_singing_heard.py")
     takes = kept_takes()
     good = [take for take in takes if not take["instrumental"]]
     # The no-singing takes: each instrumental heard against the first good take's lyrics in its own group.

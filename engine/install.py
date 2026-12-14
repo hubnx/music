@@ -104,13 +104,13 @@ def main(argv: list[str] | None = None) -> int:
         python = packages(args.uv, tree, into, python_version)
         recogniser = recogniser_package(args.uv, python, into)
     except (Unsupported, DamagedApp) as error:
-        send("failed", error=error.error, message=str(error))
+        fail(error.error, str(error))
         return 2
     except (urllib.error.URLError, OSError, tarfile.TarError) as error:
-        send("failed", error="download_failed", message=f"{type(error).__name__}: {error}")
+        fail("download_failed", f"{type(error).__name__}: {error}")
         return 3
     except subprocess.CalledProcessError as error:
-        send("failed", error="packages_failed", message=f"uv exited with {error.returncode}")
+        fail("packages_failed", f"uv exited with {error.returncode}")
         return 4
     # The app records what was set up, so a copy set up by an older version runs this again for what it lacks.
     send("installed", python=str(python), ace_step=str(tree), recogniser=recogniser)
@@ -124,7 +124,7 @@ def carried(tree: Path) -> int:
         if not (tree / "acestep").is_dir():
             raise DamagedApp(f"the copy's ACE-Step code is missing from {tree}")
     except (Unsupported, DamagedApp) as error:
-        send("failed", error=error.error, message=str(error))
+        fail(error.error, str(error))
         return 2
     send("installed", python=sys.executable, ace_step=str(tree), recogniser=MLX_WHISPER)
     return 0
@@ -249,6 +249,13 @@ def packages(uv: str, tree: Path, into: Path, python_version: str) -> Path:
 
 def send(event: str, **fields) -> None:
     print(json.dumps({"event": event, **fields}), flush=True)
+
+
+def fail(error: str, message: str) -> None:
+    """Told to the app, and written to its install.log too, which a report carries: the app's own words name only the
+    code, so two reports of a refused computer (2026-12-12) couldn't say which check refused it."""
+    print(f"setup stopped: {error}: {message}", file=sys.stderr, flush=True)
+    send("failed", error=error, message=message)
 
 
 def _sysctl(name: str) -> str:

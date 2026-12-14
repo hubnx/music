@@ -19,6 +19,13 @@ export interface ReleaseNote {
 // about: a store copy has no Check for updates, which its store's listing would otherwise promise.
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "0.1.52",
+    lines: [
+      "When a computer can't make songs, setup now says so plainly, with what it needs, instead of saying setup didn't finish.",
+      "A failure report now says which graphics card the computer has, and why setup stopped.",
+    ],
+  },
+  {
     version: "0.1.51",
     lines: [
       "On a tall window, Make song now sits right under the last field, and stays at the foot only when the fields scroll.",

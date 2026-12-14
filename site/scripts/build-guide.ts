@@ -16,9 +16,13 @@ import { SITE_URL } from "../src/site.ts";
 const FEED_URL = "https://www.hubnx.com/api/public/publications/music-guide";
 const IMAGE_TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
 const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+// www.hubnx.com shows a CAPTCHA to an address past 100 page reads in 5 minutes, and the computer running this build
+// may share its address with other scripts and browsers; a user-agent naming itself a bot is let through (up to 300).
+// Never a search engine's name: those are refused from any address but the engine's own.
+const BUILD_AGENT = "hubnx-music-guide-build (bot)";
 
 async function fetchOk(url: string): Promise<Response> {
-  const response = await fetch(url);
+  const response = await fetch(url, { headers: { "User-Agent": BUILD_AGENT } });
   if (!response.ok) throw new Error(`GUIDE_FETCH_FAILED: ${url} answered ${response.status}`);
   return response;
 }

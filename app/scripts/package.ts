@@ -5,7 +5,8 @@
  * `mac-x64` (an Intel build, for checking the packaging and the updates on this Mac; the engine refuses
  * Intel Macs), `win-x64` (the installer), `win-store` (the Microsoft Store's MSIX, unsigned, as the
  * Store signs it: electron-builder packs one only on Windows, so .github/workflows/windows-store.yml
- * makes it) or `linux-x64` (an AppImage and a .deb). Run `pnpm build` first.
+ * makes it) or `linux-x64` (an AppImage and a .deb). Into local/release only from a commit, building the app from it
+ * first (scripts/committed-tree.ts); packageApp with its own output folder (the update checks) needs `pnpm build` first.
  *
  * The Mac builds are signed with HubNX's Developer ID and notarized by Apple, their disk images too, so
  * macOS opens them with no warning; the Intel one too, so that scripts/check-update.ts checks updates as a
@@ -23,6 +24,7 @@ import { MICROSOFT_STORE_IDENTITY } from "../electron/microsoft-store.ts";
 import { ACE_STEP_ARCHIVE, APP_ID, APP_NAME, WEBSITE_PAGES } from "../src/shared/app-api.ts";
 import { feedText, RELEASE_NOTES, type ReleaseNote } from "../src/shared/release-notes.ts";
 import { buildCarriedPython, carriedFolder, type Carried, type CarriedArch } from "./carried-python.ts";
+import { committedTree } from "./committed-tree.ts";
 import { fetchUv, UV_TARGETS, type UvTarget } from "./fetch-uv.ts";
 import { INSTALLED_NAME, LINUX_COMMAND, LINUX_DEB, MAS_PACKAGE, RELEASE_FILES, RELEASE_URL, STORE_APPLICATION_ID } from "./release-files.ts";
 import { appFolder } from "./start.ts";
@@ -64,6 +66,14 @@ export interface PackageOptions {
 
 /** Builds one target's packages and returns the folder they're in. */
 export async function packageApp(target: PackageTarget, options: PackageOptions = {}): Promise<string> {
+  // What lands in local/release ships (the website's downloads, the stores' packages), so it is made from a commit, and
+  // the app is built here from that commit, never taken from an earlier build's dist/. The update checks package into
+  // their own folders from whatever is checked out; a GitHub runner's checkout is the pushed commit, its own steps
+  // having built the app.
+  if (options.output === undefined && !process.env.GITHUB_ACTIONS) {
+    console.log(`packaging ${target} from ${committedTree(`the ${target} package`)}`);
+    execFileSync("pnpm", ["build"], { cwd: appFolder, stdio: "inherit" });
+  }
   const version = options.version ?? (JSON.parse(readFileSync(path.join(appFolder, "package.json"), "utf8")) as { version: string }).version;
   const output = options.output ?? path.join(local, "release", target);
   const storeMac = Object.hasOwn(STORE_MAC_TARGETS, target) ? target as StoreMacTarget : null;

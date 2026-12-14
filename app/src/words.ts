@@ -161,7 +161,7 @@ export const words = {
 
   errors: {
     unsupported_computer:
-      "This computer can't make songs yet: it needs an Apple chip (M1 or later) or an NVIDIA graphics card.",
+      "It needs an Apple chip (M1 or later) or an NVIDIA graphics card.",
     older_nvidia_card:
       `This computer's graphics card is older than the NVIDIA RTX 30 series, which ${APP_NAME} needs on Windows for now.`,
     nvidia_driver_unusable: `${APP_NAME} can't use this computer's NVIDIA card: its driver is probably too old. Update the NVIDIA driver to version 570 or later, then try again.`,
@@ -577,6 +577,11 @@ export const words = {
 
 // The setup screen's heading when something stopped; setup's own failures keep the default.
 const failedHeadings: Record<string, string> = {
+  // Not "Setup didn't finish": nothing failed, and trying again can't help (2026-12-12: such a heading sent two reports).
+  unsupported_computer: "This computer can't make songs yet",
+  older_nvidia_card: "This computer can't make songs yet",
+  nvidia_driver_unusable: "The NVIDIA driver needs an update",
+  app_damaged: "Some of the app's files are missing",
   engine_stopped: "The song engine stopped",
   engine_crashed: "The song engine stopped",
   requests_unreadable: "The song engine stopped",

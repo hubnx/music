@@ -30,7 +30,7 @@ You need Node 24 and [pnpm](https://pnpm.io) (never npm). The engine's tools (uv
 | The app, on a stand-in engine that plays a short sample (any computer) | `cd app && pnpm install && pnpm dev` |
 | The app with the real engine (an Apple chip, or an NVIDIA RTX 30 series card or newer) | `python3 engine/fetch_ace_step.py local/ace-step` once, then `cd app && MUSIC_REAL_ENGINE=1 pnpm dev` |
 | Engine tests (a stand-in ACE-Step, no graphics card needed) | `engine/run-tests.sh` |
-| App tests and type check (run the engine tests once first: the tests that drive the engine skip until they've installed uv) | `cd app && pnpm test && pnpm typecheck` |
+| App tests and type check (run the engine tests once first: the tests that drive the engine skip until they've installed uv). `pnpm test` first fails on any import cycle in `app/src`, `app/electron` or `site/src` (`app/scripts/import-cycles.mjs`): dependencies point one way | `cd app && pnpm test && pnpm typecheck` |
 | The app as a person uses it (stand-in engine) | `cd app && pnpm build && pnpm exec node scripts/check-app.ts` |
 | What a screen reader meets on every screen: names, Tab order, focus (after changing a screen) | `cd app && pnpm build && pnpm exec node scripts/check-accessibility.ts` |
 | Every screen's layout at four window sizes, measured (after changing a screen) | `cd app && pnpm build && pnpm exec node scripts/check-layout.ts` |

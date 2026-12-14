@@ -158,7 +158,10 @@ def test_a_carried_copy_on_a_computer_it_cant_run_on_refuses_as_any_does(monkeyp
     (tmp_path / "ace-step" / "acestep").mkdir(parents=True)
     monkeypatch.setattr(install, "python_for_this_computer", lambda: (_ for _ in ()).throw(install.Unsupported("an Intel Mac")))
     assert install.main(["--carried", str(tmp_path / "ace-step"), "--into", str(tmp_path / "data")]) == 2
-    assert json.loads(capsys.readouterr().out.strip())["error"] == "unsupported_computer"
+    said = capsys.readouterr()
+    assert json.loads(said.out.strip())["error"] == "unsupported_computer"
+    # The log a report carries names the check that refused it, not only the code (2026-12-12's two reports).
+    assert "setup stopped: unsupported_computer: an Intel Mac" in said.err
 
 
 def test_a_carried_copy_missing_its_code_says_the_app_is_damaged(monkeypatch, tmp_path, capsys):

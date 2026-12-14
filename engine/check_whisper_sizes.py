@@ -145,6 +145,9 @@ def summary(results: dict, takes: int) -> str:
 
 @app.local_entrypoint()
 def main(runs: str = "owner-song-six-seeds,owner-song-longer", sizes: str = "base,small,medium,large-v3-turbo", gpu: str = "A10G"):
+    import card_runs  # here only: the card's machine needs no copy of it
+
+    card_runs.allow("check_whisper_sizes.py")
     wanted = [size.strip() for size in sizes.split(",") if size.strip()]
     takes = takes_of([run.strip() for run in runs.split(",") if run.strip()])
     if not takes:

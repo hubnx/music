@@ -46,9 +46,9 @@ describe("a report as hubnx.com's route takes it", () => {
 
 describe("the details about this computer", () => {
   it("say the app and where it came from, the system, the computer, how setup stands, the last song and the first week, nothing personal", () => {
-    expect(feedbackDetails({ system, copy: "the website", computer: "Apple M3 Pro, 36 GB", status: "ready", setup: "14 minutes, in 2 sittings", warnings: [],
+    expect(feedbackDetails({ system, copy: "the website", computer: "Apple M3 Pro, 36 GB", graphics: "Apple 106b:0000", status: "ready", setup: "14 minutes, in 2 sittings", warnings: [],
       lastSong: { lengthSeconds: 171.3, secondsToMake: 53.4 }, firstWeek: "First week: 6 songs, 9 takes" }))
-      .toBe("hubnx Music 0.1.9, from the website · macOS 15.7.1 · arm64\nComputer: Apple M3 Pro, 36 GB\nSong engine: ready\nSetup: 14 minutes, in 2 sittings\n"
+      .toBe("hubnx Music 0.1.9, from the website · macOS 15.7.1 · arm64\nComputer: Apple M3 Pro, 36 GB\nGraphics: Apple 106b:0000\nSong engine: ready\nSetup: 14 minutes, in 2 sittings\n"
         + "Last song: 171 s long, made in 53 s\nFirst week: 6 songs, 9 takes");
   });
 });

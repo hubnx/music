@@ -818,6 +818,9 @@ def study(plan: dict) -> dict:
 @app.local_entrypoint()
 def main(variants: str = "A,B,D", seeds: str = ",".join(map(str, SEEDS)), simple_mode: bool = False,
          run: str = "owner-song", gpu: str = "A10G", compare_with: str = ""):
+    import card_runs  # here only: the card's machine needs no copy of it
+
+    card_runs.allow("check_lyrics_sung.py")
     plan = study_plan([variant.strip().upper() for variant in variants.split(",") if variant.strip()],
                       [int(seed) for seed in seeds.split(",")], simple_mode)
     result = study.with_options(gpu=gpu).remote(plan)

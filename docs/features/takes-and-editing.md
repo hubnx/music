@@ -40,7 +40,10 @@ tune).
 ## Next
 
 1. **Extend** at either end: a repaint with a start below 0 or an end past the length, which ACE-Step
-   pads with silence; only our own check blocks it today.
+   pads with silence; only our own check blocks it today. **Its brief, gate 1 (2026-12-10)**:
+   *+ Add before* and *+ Add after* at the ends of the song's strip, a new take of the
+   whole song; a card measurement (`engine/check_extend.py`) decides before any app work; nine acceptance criteria and
+   three parts, each sized for one fresh agent.
 
 ## Later
 

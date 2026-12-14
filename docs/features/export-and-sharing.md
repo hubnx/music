@@ -37,5 +37,5 @@ made.
   streaming**, exports leveled with a limiter; **a ringtone or a short clip**, the chorus cut to 30 seconds from
   its known times; **a clean version**, strong words replaced, if asked (the filter exists for written lyrics).
 - **A song recipe**, test first: a small file with the idea, words, style, seed and model, so anyone with Songbrew
-  makes the same song, sharing without servers; one Modal run first, as the same seed may not give the same song on
+  makes the same song, sharing without servers; measured first in a release's card run, as the same seed may not give the same song on
   another card.

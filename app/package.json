@@ -1,6 +1,6 @@
 {
   "name": "songbrew",
-  "version": "0.1.51",
+  "version": "0.1.52",
   "private": true,
   "type": "module",
   "main": "dist/electron/main.cjs",
@@ -14,7 +14,7 @@
   "scripts": {
     "build": "vite build && vite build -c electron/vite.config.ts --mode main && vite build -c electron/vite.config.ts --mode preload && node scripts/app-notices.ts",
     "dev": "pnpm build && node scripts/start.ts",
-    "test": "vitest run",
+    "test": "node scripts/import-cycles.mjs src electron ../site/src && vitest run",
     "typecheck": "tsc --noEmit",
     "screens": "pnpm build && node scripts/screens.ts",
     "package": "node scripts/package.ts"

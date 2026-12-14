@@ -493,6 +493,9 @@ def main(gpu: str = "L4", memory: int = 0, text_model: str = "", lyrics_only: bo
          redo_timing_check: bool = False, hearing_by_card_check: bool = False, redo_truth_check: bool = False,
          hearing_repeatable_check: bool = False, redo_agreement_check: bool = False, lit_lyrics_check: bool = False,
          lit_held_out_check: bool = False):
+    import card_runs  # here only: the card's machine needs no copy of it
+
+    card_runs.allow("check_on_modal.py")
     if lit_held_out_check:
         # The held-out songs: private measurement only, their files deleted once the numbers are kept (decided 2026-11-18).
         songs_folder = ENGINE.parent / "local" / "jamendo-nc"

@@ -117,7 +117,10 @@ def check() -> dict:
 
 @app.local_entrypoint()
 def main(gpu: str = "A10G"):
+    import card_runs  # here only: the card's machine needs no copy of it
     import check_on_modal  # its fresh_folder, here only: the machine has no copy of it
+
+    card_runs.allow("check_linux_app.py")
 
     result = check.with_options(gpu=gpu).remote()
     folder = check_on_modal.fresh_folder(MUSIC / "local" / "linux-check" / VERSION)

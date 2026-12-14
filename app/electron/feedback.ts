@@ -76,16 +76,18 @@ export function feedbackDetails(facts: {
   system: FeedbackSystem;
   copy: AppCopy;
   computer: string | null; // "Apple M3 Pro, 36 GB", from the engine
+  graphics: string; // graphics.ts › graphicsLine: known before setup, unlike the computer
   status: string; // "ready", "setting up: models", "failed: engine_stopped"
   setup: string | null; // setup-time.ts › setupTimeLine
   warnings: string[];
   lastSong: { lengthSeconds: number; secondsToMake: number } | null;
   firstWeek: string | null;
 }): string {
-  const { system, copy, computer, status, setup, warnings, lastSong, firstWeek } = facts;
+  const { system, copy, computer, graphics, status, setup, warnings, lastSong, firstWeek } = facts;
   return [
     appLine(system, copy),
     `Computer: ${computer ?? "not known yet"}`,
+    `Graphics: ${graphics}`,
     `Song engine: ${status}`,
     ...(setup ? [`Setup: ${setup}`] : []),
     ...(warnings.length ? [`Warnings: ${warnings.join(", ")}`] : []),
