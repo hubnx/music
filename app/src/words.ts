@@ -562,6 +562,7 @@ export const words = {
     feedbackText: "Tell us what works and what doesn't.",
     about: "About",
     aboutHubNexus: "About Hub Nexus",
+    sourceCode: "Source code on GitHub",
     licenses: "Licenses",
     privacy: "Privacy",
     terms: "Terms",

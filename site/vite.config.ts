@@ -9,7 +9,7 @@ import { defineConfig, type Plugin } from "vite";
 import { interpreterNotice, pythonNotices } from "../app/electron/python-notices.ts";
 import type { AppNotices } from "../app/scripts/app-notices.ts";
 import { type ExtraNotice, licensesPage } from "../app/scripts/licenses/licenses.ts";
-import { APP_NAME, DOWNLOAD_GIGABYTES } from "../app/src/shared/app-api.ts";
+import { APP_NAME, DOWNLOAD_GIGABYTES, WEBSITE_PAGES } from "../app/src/shared/app-api.ts";
 import { words } from "../app/src/words.ts";
 import { renderDownloads } from "./src/downloads.ts";
 import { renderExamples } from "./src/examples.ts";
@@ -64,6 +64,7 @@ function prerender(): Plugin {
         })
         .replaceAll("%SITE_URL%", SITE_URL)
         .replaceAll("%APP_NAME%", APP_NAME)
+        .replaceAll("%GITHUB_URL%", WEBSITE_PAGES.github)
         .replace(/%(MAC|PC)_(GIGABYTES|MINUTES)%/g, (token) => SETUP_FIGURES[token]!);
       return withSharePicture(openOutboundLinksInNewTab(page, SITE_URL), SITE_URL);
     },

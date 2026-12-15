@@ -103,7 +103,8 @@ describe("Send to your phone's server", () => {
       songs: async () => [songOf("Night drive"), songOf("Linked")],
       songFile: (songId) => path.join(folder, `${songId}.flac`),
       folder: () => folder,
-      page: { index: path.join(folder, "page", "index.html"), assets: new Map([["/assets/phone.js", path.join(folder, "page", "phone.js")]]) },
+      page: { index: path.join(folder, "page", "index.html"), stylesheet: "/assets/phone.css",
+        assets: new Map([["/assets/phone.js", path.join(folder, "page", "phone.js")], ["/assets/phone.css", path.join(folder, "page", "phone.css")]]) },
       makeFile: (songId, kind, progress) => {
         made.push({ songId, kind });
         progress(0.5);
@@ -132,6 +133,7 @@ describe("Send to your phone's server", () => {
     await mkdir(path.join(folder, "page"));
     await writeFile(path.join(folder, "page", "index.html"), "<!doctype html><title>phone</title>");
     await writeFile(path.join(folder, "page", "phone.js"), "console.log('phone')");
+    await writeFile(path.join(folder, "page", "phone.css"), "body { margin: 0 }");
     await writeFile(path.join(folder, "Night drive.flac"), Buffer.alloc(1000, 7));
     await writeFile(path.join(outside, "secret.flac"), "not a song of theirs");
     await symlink(path.join(outside, "secret.flac"), path.join(folder, "Linked.flac"));
@@ -165,6 +167,12 @@ describe("Send to your phone's server", () => {
     expect(again.status).toBe(410);
     expect(again.headers["set-cookie"]).toBeUndefined();
     expect(again.body).toContain("Connect another phone");
+    // In the phone page's look: its stylesheet, the one file a phone without the cookie may have (2026-12-14: bare
+    // HTML until then), and nothing else of the page.
+    expect(again.body).toContain('<link rel="stylesheet" href="/assets/phone.css">');
+    const base = new URL(url).origin;
+    expect((await ask(`${base}/assets/phone.css`)).status).toBe(200);
+    expect((await ask(`${base}/assets/phone.js`)).status).toBe(404);
     // The phone already in, scanning again: back to its page.
     const cookie = String(first.headers["set-cookie"]).split(";")[0]!;
     expect((await ask(url, { cookie })).status).toBe(303);

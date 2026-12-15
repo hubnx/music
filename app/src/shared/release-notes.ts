@@ -19,6 +19,13 @@ export interface ReleaseNote {
 // about: a store copy has no Check for updates, which its store's listing would otherwise promise.
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "0.1.53",
+    lines: [
+      "Settings › About now links to hubnx Music's open-source code on GitHub.",
+      "A phone that opens a code already used now gets a page that looks like the rest of Send to your phone.",
+    ],
+  },
+  {
     version: "0.1.52",
     lines: [
       "When a computer can't make songs, setup now says so plainly, with what it needs, instead of saying setup didn't finish.",

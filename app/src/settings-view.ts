@@ -62,7 +62,9 @@ export async function openSettings(api: MusicApi, dialog: HTMLDialogElement, upd
     section(text.about,
       element("p", { className: "about-name" }, element("strong", { textContent: words.appName }), ` ${version}`),
       updateLine,
+      // Open source, linked wherever the app speaks of itself (decided 2026-12-14); no star count until 100.
       element("p", {}, link(text.aboutHubNexus, "hubNexus")),
+      element("p", {}, link(text.sourceCode, "github")),
       element("p", {}, `${text.rightsShort} `, link(text.rightsMore, "yourSongs")),
       element("p", { className: "about-links" }, link(text.privacy, "privacy"), link(text.terms, "terms"),
         // In the app, offline: the licenses travel with the copy (licenses-view.ts).

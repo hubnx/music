@@ -61,6 +61,8 @@ const HEADERS = {
 export interface PageFiles {
   index: string;
   assets: Map<string, string>;
+  /** The page's own stylesheet, one of `assets`: also served without a cookie, for the page of a used code (usedPage). */
+  stylesheet: string;
 }
 
 export interface PhoneServerOptions {
@@ -202,6 +204,13 @@ export class PhoneServer {
     }
     const key = /^\/k\/([A-Za-z0-9_-]{22})$/.exec(where)?.[1];
     if (key) return this.spend(key, request, response);
+    // The page's look, as the open-source build makes it, so the page of a used code isn't bare (2026-12-14: a test run
+    // saw it in a serif type with no logo). Its hashed name is shown only on that page; every other file still
+    // needs the cookie.
+    if (where === this.options.page.stylesheet) {
+      const style = this.options.page.assets.get(where);
+      if (style) return this.sendFile(response, style, request.method === "HEAD");
+    }
     const session = this.sessionOf(request);
     if (!session) return this.refuse(response);
     this.touch();
@@ -389,9 +398,13 @@ export class PhoneServer {
     response.end();
   }
 
+  /** Built as the phone page's closed view looks (src/phone/phone.ts › showClosed), on the page's own stylesheet. */
   private usedPage(response: ServerResponse): void {
     const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">`
-      + `<title>${escapeHtml(PHONE_WORDS.pageTitle)}</title></head><body><p>${escapeHtml(APP_NAME)}</p><h1>${escapeHtml(PHONE_WORDS.usedHeading)}</h1><p>${escapeHtml(PHONE_WORDS.used)}</p></body></html>`;
+      + `<meta name="color-scheme" content="light dark"><title>${escapeHtml(PHONE_WORDS.pageTitle)}</title>`
+      + `<link rel="stylesheet" href="${escapeHtml(this.options.page.stylesheet)}"></head>`
+      + `<body><header class="brand"><span class="brand-mark" aria-hidden="true"></span><span>${escapeHtml(APP_NAME)}</span></header>`
+      + `<main><h1>${escapeHtml(PHONE_WORDS.usedHeading)}</h1><p class="notice" role="alert">${escapeHtml(PHONE_WORDS.used)}</p></main></body></html>`;
     this.send(response, 410, "text/html; charset=utf-8", page);
   }
 }
@@ -410,7 +423,9 @@ export async function phonePage(renderer: string): Promise<PageFiles> {
   };
   visit(PHONE_ENTRY);
   if (!seen.has(PHONE_ENTRY)) throw new Error("phone_page_missing");
-  return { index: path.join(renderer, PHONE_ENTRY), assets: new Map([...files].map((file) => [`/${file}`, path.join(renderer, file)])) };
+  const style = manifest[PHONE_ENTRY]?.css?.[0];
+  if (!style) throw new Error("phone_style_missing");
+  return { index: path.join(renderer, PHONE_ENTRY), assets: new Map([...files].map((file) => [`/${file}`, path.join(renderer, file)])), stylesheet: `/${style}` };
 }
 
 /** Where the window's build (vite.config.ts) puts the phone's page and the manifest naming its files. */

@@ -43,6 +43,14 @@ main {
   border-radius: var(--radius-sm);
 }
 
+/* The icon where the page's script doesn't run: a used code's page (electron/phone-server.ts › usedPage). */
+.brand-mark {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-sm);
+  background: url("../../../brand/favicon.svg") center / contain no-repeat;
+}
+
 h1 {
   margin: 0 0 var(--space-2);
   font-size: var(--text-2xl);
