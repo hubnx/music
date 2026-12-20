@@ -53,5 +53,8 @@ export default defineConfig({
     rollupOptions: { input: { window: fileURLToPath(new URL("src/index.html", import.meta.url)), phone: fileURLToPath(new URL("src/phone/index.html", import.meta.url)) } },
     manifest: PHONE_MANIFEST,
   },
-  test: { root: ".", include: ["tests/**/*.test.ts", "scripts/licenses/*.test.ts"] },
+  // The watchdog first: a test worker whose vitest died ends itself (tests/helpers/orphan-watchdog.ts says why).
+  test: { root: ".", include: ["tests/**/*.test.ts", "electron/**/*.test.ts"], setupFiles: ["tests/helpers/orphan-watchdog.ts"],
+    // 20 s, not vitest's 5: tests run under taskpolicy -b and a busy Mac (load 15-24) slows them; a test of a deadline keeps its own.
+    testTimeout: 20_000 },
 });

@@ -3,16 +3,16 @@
  * goes: kept for the team to read and mailed by hubnx.com (decided 2026-11-04: feedback done as
  * www.hubnx.com does it, mailed through its SES; hubnx.com opened the route to
  * Songbrew). It carries what the person writes and, only if they tick it, the details they were shown
- * (feedbackDetails, then the end of the app's logs: feedback-logs.ts): never a song, its lyrics or its
- * description, and the home folder only as ~. No Electron here, so the tests and scripts/check-feedback.ts run
- * in plain Node.
+ * (feedbackDetails, then the end of the app's logs) and, separately, the window picture they chose.
+ * No Electron here, so the tests and scripts/check-feedback.ts run in plain Node.
  */
 import { APP_NAME, FEEDBACK_LIMITS, FEEDBACK_URL, feedbackRequest, SONG_REPORT_SUBJECT, type BestTakeCounts, type FailureCounts, type FeedbackResult, type LineFixCounts, type PhoneCounts, type VideoCounts, type FeedbackTopic, type Song } from "../src/shared/app-api.ts";
-import { logError } from "./app-log.ts";
+import { errorName, logError } from "./app-log.ts";
 import { logsForFeedback } from "./feedback-logs.ts";
 
 export interface FeedbackReport {
   topic: FeedbackTopic;
+  screenshot?: string;
   kind: "problem" | "idea" | null;
   message: string;
   email: string; // empty: no answer wanted
@@ -35,7 +35,7 @@ export function feedbackBody(report: FeedbackReport, system: FeedbackSystem): Re
     context: { locale: report.locale, theme: report.theme },
     app: { version: system.version, os: OS_NAMES[system.platform] ?? "linux", osVersion: system.systemVersion, arch: system.arch },
     log: report.details,
-    ...(report.topic === "song_report" ? { subject: SONG_REPORT_SUBJECT } : {}),
+    ...(report.topic === "song_report" ? { subject: SONG_REPORT_SUBJECT } : report.screenshot && { screenshot: report.screenshot }),
   });
 }
 
@@ -53,10 +53,10 @@ export async function sendFeedback(report: FeedbackReport, system: FeedbackSyste
       signal: AbortSignal.timeout(20_000),
     });
     if (response.ok) return "sent";
-    logError("feedback_refused", response.status, await response.text().catch(() => ""));
+    logError("feedback_refused", response.status);
     return response.status === 429 ? "too_many" : "refused";
   } catch (error) {
-    logError("feedback_unreachable", error);
+    logError("feedback_unreachable", errorName(error));
     return "unreachable";
   }
 }

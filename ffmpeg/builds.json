@@ -1,0 +1,11 @@
+{
+  "about": "The sound-only FFmpeg builds the app carries, one per target, made by ffmpeg/build.sh and published on this repo's GitHub release named here; app/scripts/fetch-ffmpeg.ts accepts a build only with exactly this SHA-256. Rebuilding (a new FFmpeg, LAME or libopus pin) makes new files: publish them under a new release name and replace every pin here in the same commit.",
+  "version": "9.0.2",
+  "release": "ffmpeg-audio-9.0.2-1",
+  "sha256": {
+    "linux-x64": "",
+    "mac-arm64": "",
+    "mac-x64": "",
+    "win-x64": ""
+  }
+}

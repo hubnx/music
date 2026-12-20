@@ -34,6 +34,7 @@ export interface LineTime {
  * no passes (the library reads them as none): its first pass is in its line times. */
 export interface HeardLine {
   text: string;
+  checkable?: boolean; // false for vocables alone, absent on older hearings
   sung: number;
   passes: LineTime[];
 }
@@ -127,7 +128,7 @@ export type EngineEvent =
   // After song_done, once no other song waits: the lyric timing is another pass of the sound model.
   | { event: "song_lines"; request_id: string; lines: LyricLine[] | null }
   // Answers hear, in an idle moment: each sung line, in order, and how many times the take sang it.
-  // mostly_unheard: the recognizer heard under half the lines, so none are marked; little_singing: it recognized
+  // mostly_unheard: the recognizer heard under half the checkable lines, so none are marked; little_singing: it recognized
   // almost no words at all (hearing.py › Heard). Both absent when the hearing itself broke. unmarked_lines: when mostly
   // unheard, the lines as heard all the same, to light those heard, never to mark one.
   | { event: "song_heard"; request_id: string; lines: HeardLine[] | null; mostly_unheard?: boolean; little_singing?: boolean;

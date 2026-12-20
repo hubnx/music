@@ -57,6 +57,7 @@ try {
   await offer.getByRole("button", { name: "Send a report" }).click();
   const dialog = page.locator("#feedback");
   await dialog.locator(".feedback-details").waitFor({ timeout: 10_000 });
+  check(await dialog.locator("#feedback-picture").count() === 0, "a failure report offers no picture");
   const message = await page.locator("#feedback-message").inputValue();
   check(/couldn't be made/.test(message) && await page.locator("#feedback-details").isChecked(),
     `the press opens the form with the failure begun ("${message.trim()}") and the details ticked`);

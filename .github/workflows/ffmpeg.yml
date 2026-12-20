@@ -1,0 +1,96 @@
+# Builds the sound-only FFmpeg the app carries for Linux, Windows (cross-compiled with mingw-w64), and macOS
+# (Apple Silicon and Intel, cross-compiled by Apple's clang), from the pinned sources in ffmpeg/build.sh.
+# Each build job runs with contents: read and passes its archive via a 1-day artifact to a separate publish job
+# holding contents: write, which uploads the archives, and once the sources they were built from, onto the release
+# named in ffmpeg/builds.json (made first by hand, empty), whose pins are then updated in one commit. Started by hand only.
+name: FFmpeg audio builds
+
+on:
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: Which to build, as a JSON list (a build already pinned in ffmpeg/builds.json is never rebuilt over)
+        default: '["linux-x64", "win-x64", "mac-arm64", "mac-x64"]'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(inputs.targets) }}
+    runs-on: ${{ startsWith(matrix.target, 'mac-') && 'macos-latest' || 'ubuntu-24.04' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: The build tools (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -y -q nasm pkg-config mingw-w64 xz-utils
+
+      - name: The build tools (macOS)
+        if: runner.os == 'macOS'
+        run: brew install nasm pkg-config
+
+      - name: Build
+        env:
+          TARGET: ${{ matrix.target }}
+        run: bash ffmpeg/build.sh "$TARGET" out
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ffmpeg-audio-${{ matrix.target }}
+          path: out/*.tar.xz
+          if-no-files-found: error
+          retention-days: 1
+
+      # The sources these binaries were built from go beside them on the release (LGPL-2.1 § 6): once, from one job.
+      - if: matrix.target == 'linux-x64'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ffmpeg-sources
+          path: local/ffmpeg-build/sources/*.tar.*
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write # uploads the built archives to the FFmpeg release
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: ffmpeg-audio-*
+          path: out
+          merge-multiple: true
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: ffmpeg-sources
+          path: sources
+        continue-on-error: true # absent when linux-x64 wasn't asked for
+
+      - name: Onto the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          release="$(jq -r .release ffmpeg/builds.json)"
+          gh release upload "$release" out/*.tar.xz --repo "$GITHUB_REPOSITORY" # never --clobber: a pinned build stays as pinned
+          # The sources are the same pinned files every run: each goes up once.
+          have="$(gh release view "$release" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+          for file in sources/*; do
+            [ -f "$file" ] || continue
+            grep -qxF "$(basename "$file")" <<< "$have" || gh release upload "$release" "$file" --repo "$GITHUB_REPOSITORY"
+          done

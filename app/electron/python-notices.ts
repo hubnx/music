@@ -6,7 +6,7 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import type { ExtraNotice } from "../scripts/licenses/licenses.ts";
+import type { ExtraNotice } from "@hubnx/web-parts/licenses";
 
 // A wheel's license files: PEP 639's licenses/ folder, or LICENSE, COPYING, NOTICE and AUTHORS files beside METADATA.
 const NOTICE_FILE = /^(licen[cs]e|copying|notice|authors)([-._].*)?$/i;

@@ -10,9 +10,9 @@
     }
   },
   "scripts": {
-    "dev": "vite --port 4110 --strictPort",
-    "build": "vite build",
-    "preview": "vite preview --port 4111 --strictPort",
+    "dev": "vite --configLoader runner --port 4110 --strictPort",
+    "build": "vite build --configLoader runner",
+    "preview": "vite preview --configLoader runner --port 4111 --strictPort",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "screens": "node scripts/screens.ts",
@@ -20,6 +20,7 @@
     "examples": "node scripts/example-songs.ts"
   },
   "devDependencies": {
+    "@hubnx/web-parts": "github:hubnx/web-parts#09f3f95b565193eda0088d4065bbdd7df677a506",
     "@types/node": "26.6.6",
     "@types/sanitize-html": "2.16.2",
     "playwright-core": "1.64.1",

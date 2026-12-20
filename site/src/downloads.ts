@@ -10,7 +10,7 @@ import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { LINUX_DEB, RELEASE_FILES } from "../../app/scripts/release-files.ts";
-import { MEMORY_GIGABYTES } from "../../app/src/shared/app-api.ts";
+import { MEMORY_GIGABYTES, WEBSITE_PAGES } from "../../app/src/shared/app-api.ts";
 import { MICROSOFT_STORE_LIVE, MICROSOFT_STORE_URL, STORE_LEADS_WINDOWS } from "./site.ts";
 
 // The computer's own memory, as the app's setup screen says it (app-api.ts › MEMORY_GIGABYTES).
@@ -40,6 +40,8 @@ interface Download {
   firstOpen: string;
   // Its store's copy, once the listing is live: the button, the file linked under it (distribution.md › Decided).
   store?: { url: string; button: string; firstOpen: string };
+  // A store's copy linked under the button while the file leads: the Mac App Store's lags the file by Apple's review.
+  storeLink?: { url: string; label: string };
 }
 
 const DOWNLOADS: Download[] = [
@@ -53,6 +55,7 @@ const DOWNLOADS: Download[] = [
     // measured since, so "about a minute", as the stores say (fact-checked 2026-11-13).
     speed: "About a minute for a 3-minute song on an M3 Pro; earlier chips take longer",
     button: "Download for Mac",
+    storeLink: { url: WEBSITE_PAGES.macAppStore, label: "or get it from the Mac App Store" },
     firstOpen: "Signed by Hub Nexus and checked by Apple for malware, so it opens like any other app.",
   },
   {
@@ -97,7 +100,8 @@ export function renderDownloads(): string {
     const file = release(download.target, RELEASE_FILES[download.target](version));
     const needs = download.needs.map((need) => `<li>${need}</li>`).join("");
     const also = download.also ? release(download.target, download.also.file(version)) : null;
-    const alsoLink = also ? ` · <a href="/download/${path.basename(also)}" download>${download.also!.label}</a> (${megabytes(also)} MB)` : "";
+    const alsoLink = (also ? ` · <a href="/download/${path.basename(also)}" download>${download.also!.label}</a> (${megabytes(also)} MB)` : "")
+      + (download.storeLink ? ` · <a href="${download.storeLink.url}">${download.storeLink.label}</a>` : "");
     const fileHref = `/download/${path.basename(file)}`;
     const { store } = download;
     const storeFirst = store !== undefined && STORE_LEADS_WINDOWS;

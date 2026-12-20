@@ -8,7 +8,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { app, shell } from "electron";
-import { renderLicenses } from "../scripts/licenses/licenses.ts";
+import { renderLicenses } from "@hubnx/web-parts/licenses";
 import type { AppNotices } from "../scripts/app-notices.ts";
 import type { LicensesShown } from "../src/shared/app-api.ts";
 import type { Paths } from "./paths.ts";

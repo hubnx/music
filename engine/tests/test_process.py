@@ -85,12 +85,14 @@ def test_a_hearing_asked_for_after_a_song_answers_once_the_song_is_timed(start, 
     """The app sends hear once the take is filed; the engine answers in an idle moment, after the timing."""
     engine = start(STAND_IN_SKIP_LINE="2")
     song = tmp_path / "song.flac"
-    lyrics = "[Verse]\nRain on the window\nWith the windows down\n\n[Chorus]\nStay"
+    lyrics = "[Verse]\nRain on the window\nWith the windows down\n\n[Chorus]\nStay\nOoh"
     engine.send(type="make_song", request_id="r1", output_file=str(song), idea="rain", lyrics=lyrics)
     engine.until("song_lines")
     engine.send(type="hear", request_id="h1", file=str(song), lyrics=lyrics, language="en")
     heard = engine.until("song_heard")[-1]
-    assert [(line["text"], line["sung"]) for line in heard["lines"]] == [("Rain on the window", 1), ("With the windows down", 0), ("Stay", 1)]
+    assert [(line["text"], line["sung"], line["checkable"]) for line in heard["lines"]] == [
+        ("Rain on the window", 1, True), ("With the windows down", 0, True), ("Stay", 1, True), ("Ooh", 1, False)]
+    assert heard["lines"][-1]["passes"]
     assert heard["mostly_unheard"] is False and heard["little_singing"] is False
     assert engine.close() == 0
 
@@ -99,12 +101,13 @@ def test_a_take_with_no_singing_heard_says_so(start, tmp_path):
     """No word heard: no lines to mark, and little_singing, which the app's best take first makes again."""
     engine = start(STAND_IN_SKIP_LINE="all")
     song = tmp_path / "song.flac"
-    lyrics = "[Verse]\nRain on the window\nWith the windows down\n\n[Chorus]\nStay"
+    lyrics = "[Verse]\nRain on the window\nOoh\n\n[Chorus]\nStay"
     engine.send(type="make_song", request_id="r1", output_file=str(song), idea="rain", lyrics=lyrics)
     engine.until("song_lines")
     engine.send(type="hear", request_id="h1", file=str(song), lyrics=lyrics, language="en")
     heard = engine.until("song_heard")[-1]
     assert heard["lines"] is None and heard["mostly_unheard"] is True and heard["little_singing"] is True
+    assert [line["checkable"] for line in heard["unmarked_lines"]] == [True, False, True]
     assert engine.close() == 0
 
 

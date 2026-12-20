@@ -5,10 +5,10 @@
 import { app } from "electron";
 import { realpathSync } from "node:fs";
 import path from "node:path";
-import { ACE_STEP_ARCHIVE, APP_NAME, DATA_FOLDER_NAME, FORMER_NAMES } from "../src/shared/app-api.ts";
+import { ACE_STEP_ARCHIVE, APP_NAME, DATA_FOLDER_NAME } from "../src/shared/app-api.ts";
 import { linuxDataFolder } from "./linux-data-folder.ts";
 import { microsoftStoreDataFolder } from "./microsoft-store.ts";
-import { moveRenamedFolders } from "./renamed-folders.ts";
+import { moveDefaultSongs } from "./renamed-folders.ts";
 
 export interface Paths {
   data: string; // the big files: Python, ACE-Step and the models
@@ -27,11 +27,11 @@ export interface Paths {
   /** The stand-in ACE-Step (engine/tests/stand_in): run from the repo on a computer that can't run
    * the real one, as this Intel Mac. MUSIC_REAL_ENGINE=1 turns it off. */
   standInEngine: boolean;
-  /** The default songs folder an earlier name gave (Music › Songbrew) moved to Music › APP_NAME at this start. */
+  /** The previous default songs path, only if it moved on this launch. */
   songsFolderMovedFrom: string | null;
 }
 
-/** Call before the app is ready: it also moves Electron's own files. */
+/** Call before the app is ready so Electron uses the right userData path. */
 export function resolvePaths(): Paths {
   app.setName(APP_NAME);
   if (app.isPackaged) {
@@ -42,10 +42,7 @@ export function resolvePaths(): Paths {
     // real folder is what the Music-folder entitlement opens.
     const music = process.mas ? realpathSync(app.getPath("music")) : app.getPath("music");
     const defaultSongs = path.join(music, APP_NAME);
-    const moved = moveRenamedFolders([
-      { from: path.join(appData, "Song Maker"), to: path.join(appData, DATA_FOLDER_NAME) },
-      ...FORMER_NAMES.map((name) => ({ from: path.join(music, name), to: defaultSongs })),
-    ]);
+    const songsFolderMovedFrom = moveDefaultSongs(music, defaultSongs);
     // Electron's own files stay beside the data, under the name they had: app.setName would move them. The Store's
     // copy keeps both in its package's own folder, as Windows redirects its AppData (microsoft-store.ts says why);
     // a copy from before keeps its unfinished setup in the redirected folder, which Windows removes with the app.
@@ -54,7 +51,7 @@ export function resolvePaths(): Paths {
     const resources = process.resourcesPath;
     return withData(data, {
       defaultSongs,
-      songsFolderMovedFrom: moved.find((move) => move.to === defaultSongs)?.from ?? null,
+      songsFolderMovedFrom,
       engineSource: path.join(resources, "engine"),
       aceStepCode: path.join(resources, "engine", ACE_STEP_ARCHIVE),
       uv: path.join(resources, "bin", process.platform === "win32" ? "uv.exe" : "uv"),

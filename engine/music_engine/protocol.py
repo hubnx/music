@@ -43,12 +43,14 @@ Events:
     {"event": "song_lines", "request_id": "…", "lines": [{"text": "…", "start": 12.3 or null, "end": 15.8
      or null}, …] or null}    after song_done, once no song waits: each sung line, in order, and when
                                                 it's sung if the timing is believable; null for none
-    {"event": "song_heard", "request_id": "…", "lines": [{"text": "…", "sung": 2, "passes": [{"start": 12.3, "end": 15.1},
-     {"start": 61.0, "end": 63.9}]}, …] or null}    answers hear, once no song waits: each sung line, in order,
+    {"event": "song_heard", "request_id": "…", "lines": [{"text": "…", "checkable": true, "sung": 2,
+     "passes": [{"start": 12.3, "end": 15.1}, {"start": 61.0, "end": 63.9}]}, …] or null}
+                                                answers hear, once no song waits: each sung line, in order,
                                                 how many times the take sang it (0: never) and when each pass
                                                 began and ended, in the order sung; null when it couldn't be heard;
+                                                "checkable" is false for vocables alone in both lines and unmarked_lines.
                                                 "mostly_unheard": true with null lines when the recognizer heard
-                                                under half of them; "little_singing": true when it recognized
+                                                under half the checkable lines; "little_singing": true when it recognized
                                                 almost no words at all (hearing.py › Heard); "unmarked_lines", when
                                                 mostly unheard, the lines as heard, to light those heard and mark none
     {"event": "cancelled", "request_id": "…"}

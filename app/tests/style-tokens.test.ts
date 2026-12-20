@@ -2,8 +2,7 @@
  * Every space, type size, corner, weight and color in the app's, the phone page's and the website's styles comes from
  * brand/tokens.css or brand/colors.css: values picked one at a time are how 80 one-offs crept
  * in before the overhaul of 12-09. A literal kept on purpose says why in a comment on its line starting "token-exempt:".
- * Not checked: widths and heights (icons and bars have their own), and app/scripts/licenses/licenses.css, a copy of the
- * shared web parts' that is never edited here (its README).
+ * Icons and bars have their own widths and heights, so the check skips those properties.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";

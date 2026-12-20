@@ -49,6 +49,15 @@ for (const size of SIZES) {
       if (beside.length && (spread(beside.map((card) => card.buttonTop)) > 1 || spread(beside.map((card) => card.buttonHeight)) > 1)) {
         faults.push(`${name}: the download buttons sit side by side at different heights`);
       }
+      // More from Hub Nexus's cards: a row's cards share their top and height (About's list spacing once pushed all but
+      // the first down by 8 px, 2026-12-16).
+      const tiles = await page.locator(".more-from-hub-nexus li").evaluateAll((items) => items.map((item) => {
+        const box = item.getBoundingClientRect();
+        return { top: box.top, bottom: box.bottom, height: box.height };
+      }));
+      const uneven = tiles.some((tile) => tiles.some((other) => other !== tile && other.top < tile.bottom && tile.top < other.bottom
+        && (Math.abs(other.top - tile.top) > 1 || Math.abs(other.height - tile.height) > 1)));
+      if (uneven) faults.push(`${name}: More from Hub Nexus's cards in one row differ in top or height`);
       const file = path.join(FOLDER, `${name}.png`);
       if (size.touch) {
         // Chrome's full-page capture drops touch emulation: stretch the window instead (typing found it).

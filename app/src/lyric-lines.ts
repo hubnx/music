@@ -45,10 +45,15 @@ function inSyllables(sound: string): boolean {
   return splits[sound.length] === true;
 }
 
+/** Only older hearings need the window to decide which lines have words. */
+export function isCheckable(line: HeardLine): boolean {
+  return line.checkable ?? !vocablesOnly(line.text);
+}
+
 /** A line the singer skipped, as the hearing tells it: never heard, though it has words the recognizer would
  * have written down. A line of vocables alone is neither marked *Not sung* nor counted. */
 export function heardSkipped(line: HeardLine): boolean {
-  return line.sung === 0 && !vocablesOnly(line.text);
+  return line.sung === 0 && isCheckable(line);
 }
 
 /** A line as sung once: its words and when. */

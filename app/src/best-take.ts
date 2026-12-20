@@ -4,7 +4,7 @@
  * of them. Nothing reorders under the person: the offer names the take and how many more lines it sang, and every
  * take stays in the list. These are its rules; src/studio-view.ts runs them.
  */
-import { shortPartName, vocablesOnly } from "./lyric-lines.ts";
+import { isCheckable, shortPartName } from "./lyric-lines.ts";
 import type { Song } from "./shared/app-api.ts";
 
 /** How a take ranks: first the choruses whose opening line was sung (an occasion's name opens each chorus, and
@@ -36,7 +36,7 @@ export function sungOf(take: Song): Sung | null {
   const heard = take.heard;
   return {
     chorusStarts: chorusStarts(take.text.lyrics).filter((index) => (heard[index]?.sung ?? 0) > 0).length,
-    lines: heard.filter((line) => line.sung > 0 && !vocablesOnly(line.text)).length,
+    lines: heard.filter((line) => line.sung > 0 && isCheckable(line)).length,
   };
 }
 

@@ -105,6 +105,26 @@ describe("the songs folder", () => {
     expect((await library.list())[0]?.notFixedLines).toEqual([]); // as the window reads takes
   });
 
+  it("keeps both checkable flags and passes when a hearing is saved and reloaded", async () => {
+    const id = await make();
+    const heard = [
+      { text: "Rain on the window", sung: 1, checkable: true, passes: [{ start: 10, end: 13 }] },
+      { text: "All night long", sung: 0, checkable: false, passes: [] },
+    ];
+    await library.setHeard(await library.song(id), { heard, mostlyUnheard: false, littleSinging: false });
+    expect((await library.song(id)).heard).toStrictEqual(heard);
+    expect((await library.list())[0]?.heard).toStrictEqual(heard);
+  });
+
+  it("reads a hearing saved without passes or flags and leaves the original record alone", async () => {
+    const id = await make();
+    const file = path.join(folder, `${id}.json`);
+    const heard = [{ text: "Rain on the window", sung: 1 }, { text: "All night long", sung: 0 }];
+    await writeFile(file, JSON.stringify({ ...await library.song(id), heard }));
+    expect((await library.list())[0]?.heard).toStrictEqual(heard.map((line) => ({ ...line, passes: [] })));
+    expect((await library.song(id)).heard).toStrictEqual(heard);
+  });
+
   it("a song made before lines were timed lists with none", async () => {
     const id = await make();
     const record = JSON.parse(await readFile(path.join(folder, `${id}.json`), "utf8"));

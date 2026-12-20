@@ -122,12 +122,134 @@ async function faultsOn(page: Page): Promise<string[]> {
   });
 }
 
+const RESIZE_TIMEOUT_MS = 10_000;
+
+/** Resizes the window to `wanted`, waits for its outer size and rendered viewport to match (allowing for window
+ * chrome), and waits for layout to paint before anything measures boxes. Refuses clamped or stale dimensions. */
+async function resizeWindow(
+  page: Page,
+  running: ElectronApplication,
+  wanted: { readonly width: number; readonly height: number },
+  timeoutMs = RESIZE_TIMEOUT_MS,
+): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  const target = await running.evaluate(async ({ BrowserWindow }, { width, height, timeout }) => {
+    const win = BrowserWindow.getAllWindows()[0];
+    if (!win) throw new Error(`window closed before resizing to ${width} × ${height}`);
+    const [beforeOuterWidth = 0, beforeOuterHeight = 0] = win.getSize();
+    const [beforeContentWidth = 0, beforeContentHeight = 0] = win.getContentSize();
+    const hasChromeBaseline = beforeOuterWidth > 0 && beforeOuterHeight > 0 && beforeContentWidth > 0 && beforeContentHeight > 0;
+    const chromeWidth = Math.max(0, beforeOuterWidth - beforeContentWidth);
+    const chromeHeight = Math.max(0, beforeOuterHeight - beforeContentHeight);
+    win.setSize(width, height);
+    const read = () => {
+      const [outerWidth = 0, outerHeight = 0] = win.getSize();
+      const [contentWidth = 0, contentHeight = 0] = win.getContentSize();
+      return { outerWidth, outerHeight, contentWidth, contentHeight };
+    };
+    const matches = (state: ReturnType<typeof read>) => {
+      if (state.outerWidth !== width || state.outerHeight !== height) return false;
+      if (state.contentWidth <= 0 || state.contentHeight <= 0) return false;
+      if (state.contentWidth > state.outerWidth || state.contentHeight > state.outerHeight) return false;
+      if (hasChromeBaseline) {
+        const nextChromeWidth = state.outerWidth - state.contentWidth;
+        const nextChromeHeight = state.outerHeight - state.contentHeight;
+        if (Math.abs(nextChromeWidth - chromeWidth) > 4 || Math.abs(nextChromeHeight - chromeHeight) > 4) return false;
+      }
+      return true;
+    };
+    let current = read();
+    if (!matches(current)) {
+      await new Promise<void>((resolve, reject) => {
+        const finish = (error?: Error) => {
+          clearTimeout(timer);
+          clearInterval(poll);
+          win.off("resize", onResize);
+          win.off("closed", onClosed);
+          if (error) reject(error);
+          else resolve();
+        };
+        const onResize = () => {
+          current = read();
+          if (matches(current)) finish();
+        };
+        const onClosed = () => finish(new Error(`window closed while resizing to ${width} × ${height}`));
+        const timer = setTimeout(() => {
+          current = read();
+          finish(new Error(
+            `window did not reach ${width} × ${height} within ${timeout} ms `
+            + `(outer ${current.outerWidth} × ${current.outerHeight}, content ${current.contentWidth} × ${current.contentHeight})`,
+          ));
+        }, timeout);
+        const poll = setInterval(onResize, 25);
+        win.on("resize", onResize);
+        win.on("closed", onClosed);
+        onResize();
+      });
+    }
+    return current;
+  }, { width: wanted.width, height: wanted.height, timeout: timeoutMs });
+
+  const viewportTimeout = Math.max(100, deadline - Date.now());
+  try {
+    await page.waitForFunction(
+      ({ expectedWidth, expectedHeight }) =>
+        Math.abs(window.innerWidth - expectedWidth) <= 1 && Math.abs(window.innerHeight - expectedHeight) <= 1,
+      { expectedWidth: target.contentWidth, expectedHeight: target.contentHeight },
+      { timeout: viewportTimeout },
+    );
+  } catch {
+    const viewport = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight })).catch(() => null);
+    throw new Error(
+      `viewport did not match content size ${target.contentWidth} × ${target.contentHeight} for window ${wanted.width} × ${wanted.height} within ${timeoutMs} ms`
+      + (viewport ? ` (got ${viewport.width} × ${viewport.height})` : ""),
+    );
+  }
+
+  const paintTimeout = Math.max(100, deadline - Date.now());
+  await page.evaluate((timeout) => new Promise<void>((resolve, reject) => {
+    let rafId = 0;
+    const timer = setTimeout(() => {
+      cancelAnimationFrame(rafId);
+      reject(new Error(`layout did not paint within ${timeout} ms`));
+    }, timeout);
+    rafId = requestAnimationFrame(() => {
+      rafId = requestAnimationFrame(() => {
+        clearTimeout(timer);
+        resolve();
+      });
+    });
+  }), paintTimeout);
+
+  const settledWindow = await running.evaluate(({ BrowserWindow }) => {
+    const win = BrowserWindow.getAllWindows()[0];
+    if (!win) return null;
+    const [outerWidth = 0, outerHeight = 0] = win.getSize();
+    const [contentWidth = 0, contentHeight = 0] = win.getContentSize();
+    return { outerWidth, outerHeight, contentWidth, contentHeight };
+  });
+  if (!settledWindow) throw new Error(`window closed after painting at ${wanted.width} × ${wanted.height}`);
+  const settledViewport = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }));
+  const windowMoved = settledWindow.outerWidth !== wanted.width
+    || settledWindow.outerHeight !== wanted.height
+    || settledWindow.contentWidth !== target.contentWidth
+    || settledWindow.contentHeight !== target.contentHeight;
+  const viewportMoved = Math.abs(settledViewport.width - settledWindow.contentWidth) > 1
+    || Math.abs(settledViewport.height - settledWindow.contentHeight) > 1;
+  if (windowMoved || viewportMoved) {
+    throw new Error(
+      `window or viewport moved after painting at ${wanted.width} × ${wanted.height} `
+      + `(expected content ${target.contentWidth} × ${target.contentHeight}; `
+      + `saw window ${settledWindow.outerWidth} × ${settledWindow.outerHeight}, `
+      + `content ${settledWindow.contentWidth} × ${settledWindow.contentHeight}, `
+      + `viewport ${settledViewport.width} × ${settledViewport.height})`,
+    );
+  }
+}
+
 async function measure(page: Page, running: ElectronApplication, screen: string): Promise<void> {
   for (const size of SIZES) {
-    await running.evaluate(({ BrowserWindow }, wanted) => {
-      BrowserWindow.getAllWindows()[0]?.setSize(wanted.width, wanted.height);
-    }, size);
-    await page.waitForTimeout(300);
+    await resizeWindow(page, running, size);
     const faults = await faultsOn(page);
     const where = `${screen}, ${size.name} (${size.width} × ${size.height})`;
     console.log(`${faults.length ? "FAILED" : "ok"}: ${where}${faults.length ? `\n  ${faults.join("\n  ")}` : ""}`);

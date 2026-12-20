@@ -70,12 +70,19 @@ try {
   await offer.waitFor({ timeout: 60_000 });
   const sentence = (await offer.innerText()).trim();
   check(/^Take 2 sings 2 more lines of the lyrics\./.test(sentence), `the panel says another take sang more: "${sentence}"`);
-  await page.waitForTimeout(300); // the live region is filled a moment after it's emptied
+  const offerSaid = sentence.split("\n")[0]!;
+  const heardOffer = offerSaid.length > 0 && await page.waitForFunction(
+    (expected) => ((window as unknown as { announced?: string[] }).announced ?? []).join(" ").includes(expected),
+    offerSaid,
+    { timeout: 10_000 },
+  ).then(() => true, () => false);
   const heard = await announced(page);
   // Read in order, apart or together: the stand-in hears at once, so they often come within the region's moment.
   const read = heard.join(" ");
-  const offerSaid = sentence.split("\n")[0]!;
-  check(read.includes("Take 2 is ready.") && read.indexOf("Take 2 is ready.") < read.indexOf(offerSaid), `a screen reader hears the take ready, then the offer: ${JSON.stringify(heard)}`);
+  const readyAt = read.indexOf("Take 2 is ready.");
+  const offerAt = read.indexOf(offerSaid);
+  check(heardOffer && readyAt !== -1 && offerAt !== -1 && readyAt < offerAt,
+    `a screen reader hears the take ready, then the offer: ${JSON.stringify(heard)}${heardOffer ? "" : " (timed out waiting for offer announcement)"}`);
   check(await takeCount(page) === 2, "both takes stay in the take list");
   await page.screenshot({ path: path.join(local, "screens", "check-best-take-offer.png") });
   await offer.getByRole("button", { name: "Play take 2" }).click();
@@ -114,7 +121,8 @@ try {
   check((await retrying.innerText()).trim() === "The first try's singing was hard to make out; trying again…", `a take with no singing is tried again, said so: "${(await retrying.innerText()).trim()}"`);
   await page.locator(".best-take").waitFor({ timeout: 60_000 });
   check(/^Take 2 has clearer singing\./.test(await page.locator(".best-take").innerText()), `then the take that sang is offered: "${(await page.locator(".best-take").innerText()).trim()}"`);
-  await page.waitForTimeout((MUSIC_SECONDS + 4) * 1000); // as long as another retry would take to start and show
+  // a wait that proves something doesn't happen: wait past another retry's duration to confirm no third take starts
+  await page.waitForTimeout((MUSIC_SECONDS + 4) * 1000);
   check(await takeCount(page) === 2 && await page.locator(".best-take-making").count() === 0, "a retry that sang ends the guard: no third take is made");
 } catch (error) {
   failures.push(String(error));

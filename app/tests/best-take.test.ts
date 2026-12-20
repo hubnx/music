@@ -25,6 +25,14 @@ describe("what a take sang", () => {
     expect(sungOf(take("a", [1, 1, 1, 1, 1, 1, 1]))).toEqual({ chorusStarts: 2, lines: 6 }); // "Ooh, ooh" isn't a line of words
   });
 
+  it("uses the hearing's flags for lines with words and still counts every sung chorus opening", () => {
+    const song = take("a", [1, 1, 1, 1, 1, 1, 1]);
+    song.heard![2]!.checkable = false; // Happy birthday, dear Maya
+    expect(sungOf(song)).toEqual({ chorusStarts: 2, lines: 5 });
+    song.heard![6]!.checkable = true; // Ooh, ooh
+    expect(sungOf(song)).toEqual({ chorusStarts: 2, lines: 6 });
+  });
+
   it("knows nothing until the take is heard", () => {
     expect(sungOf(take("a", null))).toBeNull();
   });

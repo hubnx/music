@@ -4,7 +4,7 @@
   color-scheme: light dark;
   --page: #ffffff;
   --surface: #f7f7f9;
-  --surface-2: #eeeef2; /* a panel inside a surface: the licenses list's texts (app/scripts/licenses/licenses.css) */
+  --surface-2: #eeeef2; /* a panel inside a surface: the licenses list's texts (@hubnx/web-parts/licenses.css) */
   --text: #18181b;
   --muted: #5d5d66;
   --line: #e4e4e9;

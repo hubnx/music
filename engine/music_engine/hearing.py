@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from .lyrics_heard import heard_words, lines_heard, sung_lines, tokens, visits
+from .song_text import vocables_only
 
 log = logging.getLogger("music_engine")
 
@@ -20,7 +21,7 @@ RECOGNISER = "large-v3-turbo"
 # mlx-community's copy of the same weights, for Macs (models.py downloads it there).
 MLX_WEIGHTS_FOLDER = "whisper-large-v3-turbo-mlx"
 SAMPLE_RATE = 16_000  # what Whisper hears
-# A hearing that misses more than this share of a take's lines is taken as a hearing that failed (a song in
+# A hearing that misses more than this share of the checkable lines is taken as a hearing that failed (a song in
 # two languages heard in one, singing buried in the music), not as lines skipped: the research's worst real
 # take skipped 38% of its lines. It then marks nothing, as one never heard.
 UNHEARD_AT_MOST = 0.5
@@ -46,7 +47,7 @@ TRANSCRIBE_OPTIONS: dict[str, Any] = {"word_timestamps": True, "condition_on_pre
 @dataclass(frozen=True)
 class Heard:
     """A take's hearing: each sung line with how many times the take sang it, or None when its lines can't be
-    marked (the song still whole, unmarked). mostly_unheard: the recognizer ran and heard under half the lines, so
+    marked (the song still whole, unmarked). mostly_unheard: the recognizer heard under half the checkable lines, so
     none are marked. little_singing: it heard almost none of the lyrics' words (MATCHED_AT_LEAST), a take with no
     voice (ACE-Step's issue 1260) or one buried in the music, which the app's best take first makes again. unmarked:
     when mostly unheard, its lines as heard all the same, to light the ones heard and mark none (2026-11-18:
@@ -141,16 +142,19 @@ class Hearer:
 
 
 def judged(heard: list[dict[str, Any]], transcript: dict[str, Any], lyrics: str, language: str) -> Heard:
-    """A hearing's lines, unless it missed most of them (UNHEARD_AT_MOST), and whether it heard almost no words."""
+    """A hearing's lines, unless it missed most lines with words, and whether it heard almost no words."""
     little = little_singing(lyrics, transcript)
     # Every line's count, before the guard below drops them all: what a report's log and the card checks compare
     # (engine/check_hearing_by_card.py: 8 GB takes heard by 8 GB's hearing and 16 GB's).
     log.info("hearing_lines sung=%s", ",".join(str(line["sung"]) for line in heard))
-    unheard = sum(1 for line in heard if line["sung"] == 0)
-    if heard and unheard > UNHEARD_AT_MOST * len(heard):
-        log.warning("hearing_unreliable unheard=%d of %d language=%s little_singing=%s", unheard, len(heard), language, little)
-        return Heard(None, mostly_unheard=True, little_singing=little, unmarked=heard)
-    return Heard(heard, little_singing=little)
+    # The recognizer rarely writes vocables down, but any passes it did hear still give the line its timing.
+    lines = [{**line, "checkable": not vocables_only(line["text"])} for line in heard]
+    checkable = [line for line in lines if line["checkable"]]
+    unheard = sum(1 for line in checkable if line["sung"] == 0)
+    if unheard > UNHEARD_AT_MOST * len(checkable):
+        log.warning("hearing_unreliable unheard=%d of %d language=%s little_singing=%s", unheard, len(checkable), language, little)
+        return Heard(None, mostly_unheard=True, little_singing=little, unmarked=lines)
+    return Heard(lines, little_singing=little)
 
 
 @contextmanager

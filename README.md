@@ -50,7 +50,7 @@ Use your songs as you like, commercially too: the app claims nothing and adds no
 
 ## Help and feedback
 
-Something wrong, missing or useful? [Send feedback](https://music.hubnx.com/feedback/) or write to music@hubnx.com. To report a bug with the details, use *Send feedback* inside the app: it can attach the app's log, and it shows you everything before you send it.
+We're building hubnx Music every day, and we want it to be the best free song maker there is. What would make it better for you? [Send feedback](https://music.hubnx.com/feedback/) or write to music@hubnx.com. To report a bug with the details, use *Send feedback* inside the app: it can attach the app's log, and it shows you everything before you send it.
 
 ## Build it yourself
 

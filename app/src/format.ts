@@ -5,13 +5,20 @@ export function songLength(seconds: number): string {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
+export const BYTES_PER_GIGABYTE = 1024 ** 3;
+
 export function gigabytes(bytes: number): string {
-  return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
+  return `${(bytes / BYTES_PER_GIGABYTE).toFixed(1)} GB`;
+}
+
+/** Whole binary gigabytes, rounded like setup's memory display. */
+export function wholeGigabytes(bytes: number): number {
+  return Math.round(bytes / BYTES_PER_GIGABYTE);
 }
 
 /** What something takes on disk: in MB below a gigabyte, rounded up, so a little never reads as 0.0 GB. */
 export function diskSize(bytes: number): string {
-  return bytes < 1024 ** 3 ? `${Math.ceil(bytes / 1024 ** 2)} MB` : gigabytes(bytes);
+  return bytes < BYTES_PER_GIGABYTE ? `${Math.ceil(bytes / 1024 ** 2)} MB` : gigabytes(bytes);
 }
 
 export function shortDate(iso: string): string {

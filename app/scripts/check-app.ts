@@ -13,8 +13,9 @@ import { readFile, rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 import { _electron as electron, type Locator, type Page } from "playwright-core";
-import { APP_NAME, type LyricLine } from "../src/shared/app-api.ts";
-import type { HeardLine } from "../src/shared/engine-protocol.ts";
+import { APP_NAME, songUrl, type Song, type SongProgress } from "../src/shared/app-api.ts";
+import { words } from "../src/words.ts";
+import { hearingReady, requestedTake, type Action, type Press, type Take } from "./walkthrough-take.ts";
 import { appFolder, electronEnvironment, electronProgram, watchFrontmost } from "./start.ts";
 import { LIT_LATER_SECONDS } from "../src/lyric-lines.ts";
 // Behind whatever the developer is doing: fails loudly if the app in front changed (start.ts › watchFrontmost).
@@ -50,25 +51,99 @@ async function loaded(audio: Locator): Promise<number> {
   }));
 }
 
-async function shownLines(page: Page): Promise<LyricLine[]> {
-  return page.evaluate(async () => (await window.music.songs())[0]?.lines ?? []);
+async function trackTakes(page: Page) {
+  const history = await page.evaluateHandle(() => {
+    const events: SongProgress[] = [];
+    const unsubscribe = window.music.onSongProgress((event) => {
+      if (event.state !== "music" && event.state !== "timed") events.push(event);
+    });
+    return { events, unsubscribe, src: () => document.querySelector(".player-bar audio")?.getAttribute("src") ?? null };
+  });
+
+  async function beforePress(source: Song | null, action: Action): Promise<Press> {
+    const { src, offset } = await history.evaluate((log) => ({ src: log.src(), offset: log.events.length }));
+    const expected = source && songUrl(source.id);
+    if (src !== expected) throw new Error(`Wrong source for ${action.kind}: expected ${expected}, playing ${src}`);
+    return { source, action, offset };
+  }
+
+  // A hearing carries all the song's lines. Bring each event across only once.
+  const events: SongProgress[] = [];
+  async function waitFor<Result>(what: string, read: (src: string | null) => Promise<Result | undefined>): Promise<Result> {
+    const deadline = Date.now() + 180_000;
+    for (;;) {
+      const { updates, src, error } = await history.evaluate((log, offset) => ({
+        updates: log.events.slice(offset), src: log.src(), error: document.querySelector("form.make .form-message")?.textContent,
+      }), events.length);
+      events.push(...updates);
+      const result = await read(src);
+      if (result) return result;
+      if (error || Date.now() >= deadline) {
+        const seen = events.map((event) => [event.songId, event.state, "song" in event ? event.song.id : "error" in event ? event.error : ""]);
+        throw new Error(`Waiting for ${what}: ${error || "timed out"}, playing ${src}, progress ${JSON.stringify(seen)}`);
+      }
+      await page.waitForTimeout(100);
+    }
+  }
+
+  const selected = (press: Press) => waitFor(`${press.action.kind} from ${press.source?.id ?? "empty library"}`, async (src) => {
+    if (!src || (press.source && src === songUrl(press.source.id))) return;
+    return requestedTake(press, events, src, await page.evaluate(() => window.music.songs()));
+  });
+
+  const heard = (take: Take) => waitFor(`hearing ${take.requestId} (${take.song.id})`, async (src) => {
+    if (src !== songUrl(take.song.id) || !hearingReady(take, events)) return;
+    if (take.song.instrumental) return take.song;
+    const song = await page.evaluate(async (id) => (await window.music.songs()).find((record) => record.id === id), take.song.id);
+    if (song?.heard?.length) return song;
+  });
+
+  async function makeSong(source: Song, { instrumental }: { instrumental: boolean }) {
+    const press = await beforePress(source, { kind: "new", instrumental });
+    await page.locator('form.make button[type="submit"]').click();
+    return selected(press);
+  }
+
+  return { beforePress, selected, heard, makeSong, unsubscribe: () => history.evaluate((log) => log.unsubscribe()) };
 }
 
-/** Presses Make song and waits for the song it makes to be done, never one already on show: the button turns off as
- * it starts and back on once it's done (the best take first's background take can delay the start by a stretch). */
-async function makeSongAndWait(page: Page): Promise<void> {
-  const button = 'form.make button[type="submit"]';
-  await page.locator(button).click();
-  await page.waitForFunction((selector) => document.querySelector<HTMLButtonElement>(selector)?.disabled === true, button);
-  await page.waitForFunction((selector) => document.querySelector<HTMLButtonElement>(selector)?.disabled === false, button, { timeout: 180_000 });
-}
-
-async function newestLyrics(page: Page): Promise<string> {
-  return page.evaluate(async () => (await window.music.songs())[0]?.text.lyrics ?? "");
-}
-
-async function heardLines(page: Page): Promise<HeardLine[]> {
-  return page.evaluate(async () => (await window.music.songs())[0]?.heard ?? []);
+/** Samples the progress bar's rendered width and engine-reported percent while a song is made. Paces subsequent
+ * reads before sampling so there is no trailing sleep, and reports timing and counts for both slow and fast runs. */
+async function sampleProgressBar(
+  page: Page,
+  { samples = 30, intervalMs = 100 }: { readonly samples?: number; readonly intervalMs?: number } = {},
+): Promise<{ widths: number[]; percents: Set<string>; elapsedMs: number; readCount: number; waitingCount: number; hiddenCount: number }> {
+  const widths: number[] = [];
+  const percents = new Set<string>();
+  const started = Date.now();
+  let readCount = 0;
+  let waitingCount = 0;
+  let hiddenCount = 0;
+  let seenVisible = false;
+  for (let sample = 0; sample < samples; sample++) {
+    if (sample > 0) await page.waitForTimeout(intervalMs);
+    const bar = await page.locator(".bar").evaluate((element) => {
+      const progress = element.closest(".progress");
+      const hidden = progress instanceof HTMLElement ? progress.hidden : false;
+      return {
+        hidden,
+        waiting: element.classList.contains("waiting"),
+        width: element.querySelector(".bar-fill")!.getBoundingClientRect().width,
+        percent: element.getAttribute("aria-valuenow"),
+      };
+    });
+    readCount++;
+    if (bar.hidden) {
+      hiddenCount++;
+      if (seenVisible) break;
+      continue;
+    }
+    seenVisible = true;
+    if (bar.waiting) waitingCount++;
+    else widths.push(Math.round(bar.width));
+    if (bar.percent !== null && Number(bar.percent) < 75) percents.add(bar.percent);
+  }
+  return { widths, percents, elapsedMs: Date.now() - started, readCount, waitingCount, hiddenCount };
 }
 
 await rm(path.join(local, "app-data"), { recursive: true, force: true });
@@ -83,8 +158,11 @@ const said: string[] = [];
 for (const stream of [running.process().stdout, running.process().stderr]) stream?.on("data", (chunk: Buffer) => said.push(chunk.toString()));
 page.on("console", (message) => said.push(`window ${message.type()}: ${message.text()}`));
 page.on("pageerror", (error) => said.push(`window error: ${error.message}`));
+let unsubscribe: (() => Promise<void>) | undefined;
 try {
   await page.getByRole("heading", { name: "Make a song" }).waitFor({ timeout: 60_000 });
+  const takes = await trackTakes(page);
+  unsubscribe = takes.unsubscribe;
   // A style chip fills the next of its ideas each press (docs/features/making-songs.md).
   const chip = page.getByRole("button", { name: "Upbeat pop" });
   const ideaBox = page.getByLabel("Describe your song");
@@ -98,36 +176,40 @@ try {
   const make = page.getByRole("button", { name: "Make song" });
   // The studio opens while the models load (Getting ready…): wait for them, as a press then would.
   await page.waitForFunction(() => !document.querySelector<HTMLButtonElement>('form.make button[type="submit"]')?.disabled);
+  const firstPress = await takes.beforePress(null, { kind: "new", instrumental: false });
   const resting = await make.evaluate((element) => getComputedStyle(element).backgroundColor);
-  await make.hover();
-  await page.waitForTimeout(250);
-  const hovered = await make.evaluate((element) => getComputedStyle(element).backgroundColor);
-  check(resting !== hovered, `Make song answers the mouse: ${resting} under it ${hovered}`);
-  await page.mouse.down();
-  // Waited for rather than sampled at a moment: at background priority (taskpolicy -b, the shared Mac's rule) the
-  // press's transition runs late, and a fixed 150 ms read it at rest (2026-11-14).
-  const scaled = await page.waitForFunction((button) => new DOMMatrix(getComputedStyle(button!).transform).a < 1, await make.elementHandle(), { timeout: 3000 })
-    .then(() => true, () => false);
-  const pressed = await make.evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).a);
-  check(scaled && pressed < 1, `Make song gives under a press: scaled to ${pressed.toFixed(3)}`);
+  const makeHandle = await make.elementHandle();
+  if (!makeHandle) throw new Error("Make song button was not attached");
+  try {
+    await make.hover();
+    const changed = await page.waitForFunction(
+      ({ button, before }) => getComputedStyle(button).backgroundColor !== before,
+      { button: makeHandle, before: resting },
+      { timeout: 3000 },
+    ).then(() => true, () => false);
+    const hovered = await make.evaluate((element) => getComputedStyle(element).backgroundColor);
+    check(changed && resting !== hovered, `Make song answers the mouse: ${resting} under it ${hovered}${changed ? "" : " (timed out after 3 s)"}`);
+    await page.mouse.down();
+    // Waited for rather than sampled at a moment: at background priority (taskpolicy -b, the shared Mac's rule) the
+    // press's transition runs late, and a fixed 150 ms read it at rest (2026-11-14).
+    const scaled = await page.waitForFunction((button) => new DOMMatrix(getComputedStyle(button).transform).a < 1, makeHandle, { timeout: 3000 })
+      .then(() => true, () => false);
+    const pressed = await make.evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).a);
+    check(scaled && pressed < 1, `Make song gives under a press: scaled to ${pressed.toFixed(3)}`);
+  } finally {
+    await makeHandle.dispose();
+  }
   await page.mouse.up(); // the click that makes the song
   // The bar every tenth of a second: its width, and the engine's own percent. While it sweeps (no
   // measure yet), the width is the slice's, not progress. The width alone would glide between stage
   // jumps; the percent moving within the music stage shows the engine paces it (pace.py).
-  const widths: number[] = [];
-  const percents = new Set<string>();
-  for (let sample = 0; sample < 30; sample++) {
-    const bar = await page.locator(".bar").evaluate((element) => ({
-      waiting: element.classList.contains("waiting"), width: element.querySelector(".bar-fill")!.getBoundingClientRect().width,
-      percent: element.getAttribute("aria-valuenow"),
-    }));
-    if (!bar.waiting) widths.push(Math.round(bar.width));
-    if (bar.percent !== null && Number(bar.percent) < 75) percents.add(bar.percent);
-    await page.waitForTimeout(100);
-  }
-  check(new Set(widths).size >= 8, `the progress bar glides: ${new Set(widths).size} different widths in 3 s (${widths.join(" ")})`);
-  check(percents.size >= 3, `the engine paces the music stage: ${[...percents].join(", ")} %`);
-  check(!widths.slice(1).some((width, index) => width < widths[index]! - 2), "the progress bar never runs back");
+  const { widths, percents, elapsedMs, readCount, waitingCount, hiddenCount } = await sampleProgressBar(page);
+  const elapsed = `${(elapsedMs / 1000).toFixed(1)} s`;
+  const samplingSummary = `${readCount} samples in ${elapsed}, ${waitingCount} waiting, ${hiddenCount} hidden`;
+  check(new Set(widths).size >= 8, `the progress bar glides: ${new Set(widths).size} different widths (${samplingSummary}; widths: ${widths.join(" ")})`);
+  check(percents.size >= 3, `the engine paces the music stage: ${[...percents].join(", ")} % (${samplingSummary})`);
+  check(!widths.slice(1).some((width, index) => width < widths[index]! - 2), `the progress bar never runs back (${samplingSummary}; widths: ${widths.join(" ")})`);
+  const original = await takes.selected(firstPress);
   await page.getByRole("button", { name: "Make another take" }).waitFor({ timeout: 60_000 });
 
   const audio = page.locator(".player-bar audio");
@@ -146,13 +228,14 @@ try {
   // leaves the first line out, so it's marked as not sung, and sings the last two once more at the end, as a
   // singer goes back to a chorus (a repeat shorter than about five words reads as noise: lyrics_heard.py).
   await page.locator(".lyrics-line.timed").first().waitFor({ timeout: 30_000 });
+  const firstTake = await takes.heard(original);
   const notSung = page.locator(".lyrics-row.not-sung");
   await notSung.first().waitFor({ timeout: 60_000 });
-  const firstLine = (await shownLines(page))[0]!.text;
+  const firstLine = firstTake.lines![0]!.text;
   check((await notSung.count()) === 1 && (await notSung.first().innerText()).startsWith(firstLine),
     `a line the singer skipped is marked: "${firstLine}" shows ${await notSung.first().locator(".line-mark").innerText()}`);
   const sungAgain = page.locator(".lyrics-row.sung-again");
-  const last = (await heardLines(page)).at(-1)!;
+  const last = firstTake.heard!.at(-1)!;
   check((await sungAgain.count()) === 2 && last.passes.length === 2,
     `the lines sung again are marked: ${await sungAgain.count()} lines show ${await sungAgain.first().locator(".line-mark").innerText()}`);
 
@@ -171,36 +254,36 @@ try {
   check(await lastLine.evaluate((element) => element.classList.contains("now-sung")),
     `the lit line follows a part sung again: "${last.text}" lit the second time it's sung, at ${secondPass.start} s and ${LIT_LATER_SECONDS} s later`);
 
+  const another = await takes.beforePress(firstTake, { kind: "another" });
   await page.getByRole("button", { name: "Make another take" }).click();
+  const claimed = await takes.selected(another);
   await page.getByRole("group", { name: "Takes" }).waitFor({ timeout: 60_000 });
   await page.getByRole("button", { name: "Make another take" }).waitFor({ timeout: 60_000 });
-  const second = page.locator(".player-bar audio");
-  await loaded(second);
-  const at = await seek(second, 45);
-  const secondSource = await second.getAttribute("src");
+  await loaded(audio);
+  await takes.heard(claimed);
+  const at = await seek(audio, 45);
   await page.getByRole("button", { name: /^Take 1/ }).click();
-  const first = page.locator(".player-bar audio");
-  await loaded(first);
-  check((await first.getAttribute("src")) !== secondSource, "pressing Take 1 plays take 1");
-  const resumed = await first.evaluate(async (element: HTMLAudioElement) => {
+  await loaded(audio);
+  check((await audio.getAttribute("src")) === songUrl(firstTake.id), "pressing Take 1 plays take 1");
+  const resumed = await audio.evaluate(async (element: HTMLAudioElement) => {
     await new Promise((resolve) => setTimeout(resolve, 800));
     return element.currentTime;
   });
   check(Math.abs(at - 45) < 1 && Math.abs(resumed - at) < 1.5,
-    `another take picks up at the same moment: left take 2 at ${at.toFixed(1)} s (asked 45), take 1 at ${resumed.toFixed(1)} s`);
+    `another take picks up at the same moment: left ${claimed.song.id} at ${at.toFixed(1)} s (asked 45), take 1 at ${resumed.toFixed(1)} s`);
 
-  // Redo a part, keeping its beat (docs/features/takes-and-editing.md): a third take of the song, played
-  // from just before the part.
+  const redo = await takes.beforePress(firstTake, { kind: "redo", part: "Chorus", mode: "keep_beat" });
   await page.getByRole("button", { name: /^Redo “Chorus”, keeping its beat/ }).click();
-  await page.getByRole("button", { name: /^Take 3/ }).waitFor({ timeout: 60_000 });
+  const redone = await takes.selected(redo);
   await page.getByRole("button", { name: "Make another take" }).waitFor({ timeout: 60_000 });
   const redoneAt = await page.locator(".player-bar audio").evaluate(async (element: HTMLAudioElement) => {
     await new Promise((resolve) => setTimeout(resolve, 600));
     return element.currentTime;
   });
-  const chorusStart = (await shownLines(page)).find((candidate) => candidate.text === "Sing it loud")!.start!;
+  const redoneTake = await takes.heard(redone);
+  const chorusStart = redoneTake.lines!.find((candidate) => candidate.text === "Sing it loud")!.start!;
   check(redoneAt >= chorusStart - 4 && redoneAt <= chorusStart + 1,
-    `Redo makes a third take and plays it from just before the part: at ${redoneAt.toFixed(1)} s, the chorus at ${chorusStart} s`);
+    `Redo makes another take and plays it from just before the part: at ${redoneAt.toFixed(1)} s, the chorus at ${chorusStart} s`);
 
   // A redone take says which part of which take it made again (How it was made), and the take's hearing
   // (the stand-in skips the first line again) is counted above the lyrics.
@@ -212,17 +295,18 @@ try {
   const skippedNote = await page.locator(".lyrics-area .song-note").innerText();
   check(skippedNote.startsWith("1 line wasn't sung"), `the lyrics say how many lines were skipped: "${skippedNote}"`);
 
-  // Restyle (docs/features/takes-and-editing.md): the take made again in a style picked, how far chosen; a
-  // fourth take, which says where it came from.
+  // Restyle the redone take. Extra takes can change its number.
   await page.locator(".song-actions").getByRole("button", { name: "Restyle" }).click();
   await page.locator("form.restyle").getByRole("button", { name: "Acoustic" }).click();
   await page.getByRole("radio", { name: /^Close/ }).check();
   await page.screenshot({ path: path.join(local, "screens", "check-restyle.png") }); // what the form looks like
+  const style = words.restyle.examples.find((example) => example.label === "Acoustic")!.style;
+  const restyle = await takes.beforePress(redoneTake, { kind: "restyle", style, strength: "close" });
   await page.locator("form.restyle button[type=submit]").click();
-  await page.getByRole("button", { name: /^Take 4/ }).waitFor({ timeout: 60_000 });
+  const restyled = await takes.selected(restyle);
   await page.getByRole("button", { name: "Make another take" }).waitFor({ timeout: 60_000 });
   await page.locator("details", { hasText: "How it was made" }).locator("summary").click();
-  const restyledOrigin = "made again as “acoustic, fingerpicked guitar, warm and intimate”, close";
+  const restyledOrigin = `made again as “${style}”, close`;
   check((await page.locator("details", { hasText: "How it was made" }).innerText()).includes(restyledOrigin),
     `a restyle makes another take that says what it came from: "…${restyledOrigin}"`);
 
@@ -253,7 +337,8 @@ try {
     await new Promise((resolve) => setTimeout(resolve, 600));
     return element.currentTime;
   });
-  const firstSung = (await shownLines(page)).find((candidate) => candidate.start !== null)!.start!;
+  const restyledTake = await takes.heard(restyled);
+  const firstSung = restyledTake.lines!.find((candidate) => candidate.start !== null)!.start!;
   check(fromPart >= firstSung / 2 - 1 && fromPart <= firstSung + 1.5,
     `a pressed part plays from it: "${partName}" from ${fromPart.toFixed(1)} s (its first line at ${firstSung} s)`);
   await page.getByLabel("Search your songs").fill("zzzz-no-such-song");
@@ -267,17 +352,18 @@ try {
   await page.getByRole("radio", { name: "My lyrics" }).check();
   await page.getByLabel("Your lyrics").fill("[Verse]\n" + Array.from({ length: 40 }, (_, index) => `Line number ${index + 1} of the song`).join("\n"));
   await page.getByLabel("Length").selectOption("60");
-  await makeSongAndWait(page);
+  const longSong = await takes.makeSong(restyledTake, { instrumental: false });
   await page.getByText(/so every line fits; you chose about 1:00/).waitFor({ timeout: 120_000 });
   await page.getByRole("button", { name: "Make another take" }).waitFor({ timeout: 60_000 });
   const raised = await loaded(page.locator(".player-bar audio"));
   check(raised >= 165 && raised <= 175, `a length too short for the words is raised and said so: 40 lines at "about 1 minute" came back as ${raised.toFixed(0)} s`);
   await page.evaluate(() => { for (const box of document.querySelectorAll(".column-side, .column-song, main")) box.scrollTo(0, 0); }); // whichever box scrolls at this width
   await page.screenshot({ path: path.join(local, "screens", "check-length-raised.png") }); // what the note looks like
+  await takes.heard(longSong);
   // No singing is made exactly as long as asked (docs/features/making-songs.md).
   await page.getByRole("radio", { name: "No singing" }).check();
   await page.getByLabel("Length").selectOption({ label: "Exactly 45 seconds" });
-  await makeSongAndWait(page);
+  const instrumental = await takes.makeSong(longSong.song, { instrumental: true });
   await page.getByRole("button", { name: "Make another take" }).waitFor({ timeout: 120_000 });
   const exact = await loaded(page.locator(".player-bar audio"));
   check(Math.abs(exact - 45) < 0.5, `No singing is made exactly as long as asked: "Exactly 45 seconds" came back as ${exact.toFixed(1)} s`);
@@ -293,9 +379,9 @@ try {
   const said = await page.locator("#name-hint").innerText();
   check(asked && /birthday/.test(await ideaBox.inputValue()) && said.includes("Happy birthday, dear Maya"),
     `an occasion fills the idea and asks for the name: "${await ideaBox.inputValue()}"; ${said}`);
-  await makeSongAndWait(page);
+  const birthday = await takes.makeSong(instrumental.song, { instrumental: false });
   await page.getByRole("button", { name: "Make another take" }).waitFor({ timeout: 120_000 });
-  const named = (await newestLyrics(page)).split("\n");
+  const named = (await takes.heard(birthday)).text.lyrics.split("\n");
   check(named[named.indexOf("[Chorus]") + 1] === "Happy birthday, dear Maya", `the chorus starts with the person's line: ${named.join(" / ")}`);
 
   // Save as MP3, the save dialog answered here: LAME loads at run time from its own file
@@ -338,8 +424,16 @@ try {
   // Feedback, as a person sends it: from Settings, the details ticked and shown first. From the repo it
   // only ever asks hubnx.com for a dry run (electron/main.ts), so this writes no report.
   await page.getByRole("button", { name: "Settings" }).click();
+  const feedback = page.locator("#feedback");
+  await feedback.evaluate((dialog) => dialog.addEventListener("beforetoggle", () => {
+    dialog.dataset.preview = String(dialog.querySelector("img")?.src.startsWith("data:image/png;base64,"));
+  }, { once: true }));
   await page.getByRole("button", { name: "Send feedback" }).click();
   await page.getByLabel("Your message").fill("The app check, sending its feedback as a dry run.");
+  const picture = feedback.locator("#feedback-picture");
+  await feedback.locator("img").evaluate((image: HTMLImageElement) => image.decode(), undefined, { timeout: 5000 });
+  check(await feedback.getAttribute("data-preview") === "true" && !await picture.isChecked(), "the preview is there before the form opens and starts unticked");
+  for (const checked of [true, false, true]) await picture.setChecked(checked);
   await page.getByLabel("Include details about this computer").check();
   // The app's logs come after the facts, the home folder in them shown as ~ (electron/feedback-logs.ts).
   const shown = await page.locator(".feedback-details").waitFor({ timeout: 10_000 }).then(() => true, () => false);
@@ -353,7 +447,7 @@ try {
   throw error;
 } finally {
   if (failures.length) console.error(`--- the app said:\n${said.join("").trim() || "(nothing)"}`);
-  await running.close();
+  try { await unsubscribe?.(); } finally { await running.close(); }
 }
 const moved = stillBehind();
 if (moved) failures.push(moved);

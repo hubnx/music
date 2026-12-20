@@ -283,7 +283,10 @@ export function fileNameFor(title: string): string {
 /** A take heard before 0.1.23 kept each line's first pass only (`first_sung_at`, now in its line times), so
  * none of its passes: its lyrics light from its line times, as before. */
 function heardAsKept(heard: Partial<HeardLine>[] | null | undefined): HeardLine[] | null {
-  return heard?.map((line) => ({ text: line.text ?? "", sung: line.sung ?? 0, passes: line.passes ?? [] })) ?? null;
+  return heard?.map((line) => ({
+    text: line.text ?? "", sung: line.sung ?? 0, passes: line.passes ?? [],
+    ...(line.checkable === undefined ? {} : { checkable: line.checkable }),
+  })) ?? null;
 }
 
 function isSongRecord(value: unknown): value is Song {

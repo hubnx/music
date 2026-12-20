@@ -8,8 +8,9 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import { interpreterNotice, pythonNotices } from "../app/electron/python-notices.ts";
 import type { AppNotices } from "../app/scripts/app-notices.ts";
-import { type ExtraNotice, licensesPage } from "../app/scripts/licenses/licenses.ts";
-import { APP_NAME, DOWNLOAD_GIGABYTES, WEBSITE_PAGES } from "../app/src/shared/app-api.ts";
+import { type ExtraNotice, licensesPage } from "@hubnx/web-parts/licenses";
+import { microsoftStoreDataFolder } from "../app/electron/microsoft-store.ts";
+import { APP_ID, APP_NAME, DATA_FOLDER_NAME, DOWNLOAD_GIGABYTES, WEBSITE_PAGES } from "../app/src/shared/app-api.ts";
 import { words } from "../app/src/words.ts";
 import { renderDownloads } from "./src/downloads.ts";
 import { renderExamples } from "./src/examples.ts";
@@ -17,10 +18,12 @@ import { renderFeedbackForm } from "./src/feedback-form.ts";
 import { openOutboundLinksInNewTab } from "./src/external-links.ts";
 import { withSharePicture } from "./src/share-picture.ts";
 import { renderFooter } from "./src/footer.ts";
+// Hub Nexus's one list of its apps, drawn as cards (2026-12-16: never a copy here); a change to it reaches
+// this site when the pin in package.json moves.
+import { moreFromHubNexus } from "@hubnx/web-parts/more-from-hub-nexus";
 import { GUIDE_PATHS } from "./src/guide.generated.ts";
 import { renderHeader } from "./src/header.ts";
 import { renderIconLinks } from "./src/icons.ts";
-import { renderMoreOnAbout, renderMoreOnHome } from "./src/more-from-hub-nexus.ts";
 import { INDEXED, INDEXNOW_KEY, INDEXNOW_KEY_PATH, robotsMeta, robotsTxt, SITE_URL, sitemapXml } from "./src/site.ts";
 
 const PARTS: Record<string, () => string> = {
@@ -30,8 +33,7 @@ const PARTS: Record<string, () => string> = {
   robots: robotsMeta,
   downloads: renderDownloads,
   examples: renderExamples,
-  moreOnHome: renderMoreOnHome,
-  moreOnAbout: renderMoreOnAbout,
+  moreFromHubNexus: () => moreFromHubNexus({ self: "music" }),
   // The app's own wording, so the site and the app never disagree about who owns a song.
   rights: () => words.settingsDialog.rights,
   feedback: renderFeedbackForm,
@@ -64,6 +66,10 @@ function prerender(): Plugin {
         })
         .replaceAll("%SITE_URL%", SITE_URL)
         .replaceAll("%APP_NAME%", APP_NAME)
+        // Where the app keeps its logs: a folder that kept the app's first name, and another in each store's copy.
+        .replaceAll("%DATA_FOLDER%", DATA_FOLDER_NAME)
+        .replaceAll("%MAC_APP_STORE_DATA%", `~/Library/Containers/${APP_ID}/Data/Library/Application Support/${DATA_FOLDER_NAME}`)
+        .replaceAll("%MICROSOFT_STORE_DATA%", microsoftStoreDataFolder("%LOCALAPPDATA%", DATA_FOLDER_NAME))
         .replaceAll("%GITHUB_URL%", WEBSITE_PAGES.github)
         .replace(/%(MAC|PC)_(GIGABYTES|MINUTES)%/g, (token) => SETUP_FIGURES[token]!);
       return withSharePicture(openOutboundLinksInNewTab(page, SITE_URL), SITE_URL);
@@ -94,7 +100,8 @@ function appLicenses(): { first: ExtraNotice[]; extras: ExtraNotice[]; chromium:
   const notices = JSON.parse(readFileSync(listFile, "utf8")) as AppNotices;
   const interpreter = interpreterNotice(`${carried}python/bin/python3.12`);
   return {
-    first: notices.packages.map((item) => ({ name: `${item.name} ${item.version}`, license: item.license, ...(item.source ? { source: item.source } : {}), text: item.notices.join("\n\n") })),
+    // The site's own bundle lists @hubnx/web-parts too, at the same pin, so the app's entry is left out here: once is enough.
+    first: notices.packages.filter((item) => item.name !== "@hubnx/web-parts").map((item) => ({ name: `${item.name} ${item.version}`, license: item.license, ...(item.source ? { source: item.source } : {}), text: item.notices.join("\n\n") })),
     extras: [...notices.extras, ...(interpreter ? [interpreter] : []), ...pythonNotices(`${carried}packages`, notices.missingPython)],
     chromium: readFileSync(`${app}node_modules/electron/dist/LICENSES.chromium.html`, "utf8"),
   };

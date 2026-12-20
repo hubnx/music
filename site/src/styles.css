@@ -1,7 +1,8 @@
 /* One look for every page, on the app's own tokens (brand/tokens.css): the same spacing,
    corners, controls and colors, light and dark, as the app. */
-@import "../../app/scripts/licenses/licenses.css"; /* /licenses/'s list, shared with the app */
+@import "@hubnx/web-parts/licenses.css"; /* /licenses/'s list, shared with the app */
 @import "../../brand/tokens.css";
+@import "@hubnx/web-parts/more-from-hub-nexus.css"; /* the More from Hub Nexus cards, shared by every app's site */
 
 :root {
   --side: var(--space-5);
@@ -513,12 +514,11 @@ button.button:disabled {
   margin: 0;
 }
 
-.more p {
-  margin: 0;
-}
-
-.more p + p {
-  margin-top: var(--space-2);
+/* More from Hub Nexus: the shared cards (@hubnx/web-parts/more-from-hub-nexus.css), drawn on two tokens this
+   design names differently. */
+.more-from-hub-nexus {
+  --ink: var(--text);
+  --radius: var(--radius-md);
 }
 
 /* Pages of reading: one column at a readable width, centered. */

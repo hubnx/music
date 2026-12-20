@@ -89,7 +89,7 @@ export interface Song {
   lengthRaisedFrom: number | null; // the length chosen, when the words needed more and the song was made longer; null when not
   linesBeyondLength: number; // sung lines even the longest song can't hold; 0 when every line fits
   heard: HeardLine[] | null; // every sung line, in order, with how many times the take sang it, once the recognizer heard it (engine/music_engine/hearing.py); null until then, for an instrumental, or when it couldn't be heard
-  mostlyUnheard: boolean; // heard, and under half its lines heard sung, so none are marked (an offer over it says "clearer singing")
+  mostlyUnheard: boolean; // under half its checkable lines heard sung, so none are marked (an offer over it says "clearer singing")
   littleSinging: boolean; // heard, and almost no words recognized: little or no singing, made again (best-take.ts › voiceless)
   madeFrom: TakeSource | null; // a take made by Redo or Restyle: from which take, and how; null for a take made whole
   notFixedLines: number[]; // lines (by their place in the hearing) Fix this line couldn't put back: its one answer, kept with the take
@@ -215,6 +215,7 @@ export const SONG_REPORT_SUBJECT = "A song report";
 
 /** Feedback as the person writes it (electron/feedback.ts sends it to Hub Nexus). */
 export interface FeedbackDraft {
+  pictureId?: string; // only when the person checked the preview for this opening
   topic: FeedbackTopic;
   kind: "problem" | "idea" | null;
   message: string;
@@ -238,6 +239,7 @@ export function feedbackRequest(report: {
   email: string;
   context: { locale: string; theme: "light" | "dark" };
   app?: { version: string; os: string; osVersion: string; arch: string };
+  screenshot?: string;
   log?: string | null; // kept beside the report, never mailed
   url?: string;
   subject?: string; // in place of the message's first line (SONG_REPORT_SUBJECT)
@@ -253,6 +255,7 @@ export function feedbackRequest(report: {
     ...(report.kind ? { kind: report.kind } : {}),
     ...(report.email.trim() ? { email: report.email.trim() } : {}),
     context: report.context,
+    ...(report.screenshot ? { screenshot: report.screenshot } : {}),
     ...(report.log ? { log: report.log } : {}),
     ...(report.url ? { url: report.url } : {}),
   };
@@ -344,6 +347,8 @@ export interface MusicApi {
   onLicensesAsked(listener: () => void): () => void; // the Mac's Help menu, Open-source Licenses
   whatsNew(): Promise<ReleaseNote[]>; // what changed, once, on a new version's first open (main.ts); none after
   songsFolderMoved(): Promise<boolean>; // whether the songs folder in use moved to the new name at this start (paths.ts)
+  captureFeedbackPicture(): Promise<{ id: string; url: string } | null>;
+  releaseFeedbackPicture(id: string): Promise<void>;
   feedbackDetails(): Promise<string>; // what "Include details about this computer" adds, to show before sending
   checkIn(): Promise<CheckIn | null>; // the first week's count once seven days have passed, the one time it's asked for; null otherwise
   firstWeekNumbers(theme: "light" | "dark"): Promise<FirstWeekNumbers | null>; // Send just my numbers' whole message (electron/feedback.ts › numbersMessage); null with no first week to count
@@ -400,6 +405,8 @@ export const CHANNELS = {
   licensesAsked: "music:licenses-asked",
   whatsNew: "music:whats-new",
   songsFolderMoved: "music:songs-folder-moved",
+  captureFeedbackPicture: "music:capture-feedback-picture",
+  releaseFeedbackPicture: "music:release-feedback-picture",
   feedbackDetails: "music:feedback-details",
   checkIn: "music:check-in",
   firstWeekNumbers: "music:first-week-numbers",
@@ -436,6 +443,7 @@ export const WEBSITE_PAGES = {
   yourSongs: "https://music.hubnx.com/#your-songs", // the full answer to who owns a song (words › rights)
   github: "https://github.com/hubnx/music", // the open-source note's (words › openSource), from launch
   microsoftStore: "ms-windows-store://pdp/?productid=9NRK3273LC0F", // a Store copy's updates
+  macAppStore: "https://apps.apple.com/app/id6831317493", // the listing, live 2026-12-15; the site's Mac card links it
 } as const;
 export type WebsitePage = keyof typeof WEBSITE_PAGES;
 

@@ -9,9 +9,11 @@ from music_engine import acestep_engine, mac_float16
 from music_engine.acestep_engine import (DEFAULT_LENGTH_SECONDS, INSTRUMENTAL_LYRICS, SURPRISE_IDEAS, AceStepEngine,
                                          SongCancelled, SongFailed, load_engine, suggested_length)
 from music_engine.computer import Computer
-from music_engine.hearing import Heard
+from music_engine.hearing import Heard, judged
+from music_engine.lyrics_heard import lines_heard
 from music_engine.protocol import Hear, MakeSong, RedoPart, SongText
 from acestep.inference import SAMPLE_SONG
+from mlx_whisper import transcript_of
 
 
 @pytest.fixture
@@ -290,6 +292,41 @@ def test_a_take_that_cannot_be_heard_stays_unmarked(engine, song, monkeypatch):
     monkeypatch.setenv("STAND_IN_FAIL_HEARING", "1")
     done, _ = engine.make_song(song(idea="rain", lyrics="[Verse]\nRain"), lambda *args, **fields: None, lambda: False)
     assert engine.hear(Hear(request_id="h1", file=done["output_file"], lyrics="[Verse]\nRain", language="en")) == Heard(None)
+
+
+def hearing_of(lyrics: str, sung: str) -> Heard:
+    transcript = transcript_of(sung)
+    return judged(lines_heard(lyrics, transcript), transcript, lyrics, "en")
+
+
+def test_unheard_vocables_leave_a_heard_phrase_marked():
+    heard = hearing_of("Ooh\nRain on the window\nLa la\nMmm", "Rain on the window")
+    assert not heard.mostly_unheard and not heard.little_singing
+    assert [(line["sung"], line["checkable"]) for line in heard.lines] == [(0, False), (1, True), (0, False), (0, False)]
+    assert heard.lines[1]["passes"]
+
+
+def test_missing_exactly_half_the_lines_with_words_still_marks_them():
+    heard = hearing_of("Rain on the window\nOoh\nAll night long", "Rain on the window")
+    assert not heard.mostly_unheard
+    assert [line["sung"] for line in heard.lines] == [1, 0, 0]
+
+
+def test_sung_vocables_cannot_rescue_two_missed_lines_out_of_three(caplog):
+    with caplog.at_level("INFO", logger="music_engine"):
+        heard = hearing_of("Rain on the window\nOoh\nAll night long\nMmm\nStay", "Rain on the window\nOoh\nMmm")
+    assert heard.lines is None and heard.mostly_unheard and not heard.little_singing
+    assert [line["checkable"] for line in heard.unmarked] == [True, False, True, False, True]
+    assert heard.unmarked[1]["passes"] and heard.unmarked[3]["passes"]
+    assert "hearing_lines sung=1,1,0,1,0" in caplog.text
+    assert "hearing_unreliable unheard=2 of 3 " in caplog.text
+
+
+def test_no_checkable_lines_leave_the_word_test_independent():
+    heard = hearing_of("Ooh\nLa la", "")
+    assert not heard.mostly_unheard and heard.little_singing
+    assert [line["checkable"] for line in heard.lines] == [False, False]
+    assert hearing_of("", "") == Heard([])
 
 
 def test_a_hearing_that_misses_most_lines_marks_nothing(engine, song, monkeypatch):

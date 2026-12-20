@@ -6,6 +6,7 @@ import { existsSync } from "node:fs";
 import { totalmem } from "node:os";
 import { lstat, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { wholeGigabytes } from "../src/format.ts";
 import { DOWNLOAD_GIGABYTES, SETUP_STEPS, type EngineStatus, type LyricLine, type Song, type SongProgress, type SongRequest, type TakeSource } from "../src/shared/app-api.ts";
 import type { EngineEvent, HeardLine, InstallEvent, RedoMode, RestyleStrength, SongText } from "../src/shared/engine-protocol.ts";
 import { JsonLinesProcess } from "./json-lines-process.ts";
@@ -21,7 +22,7 @@ const DOWNLOADED = ["ace-step", "python", "uv-cache", "models", "huggingface", "
 const MODELS_LOADED = "models-loaded";
 // Setup's download on this computer's system (app-api.ts › DOWNLOAD_GIGABYTES says what makes it up).
 const DOWNLOAD = DOWNLOAD_GIGABYTES[process.platform === "win32" ? "windows" : process.platform === "linux" ? "linux" : process.mas ? "macAppStore" : "mac"];
-const NEEDS_SETUP = { state: "needs_setup", downloadGigabytes: DOWNLOAD, memoryGigabytes: Math.round(totalmem() / 1024 ** 3) } as const;
+const NEEDS_SETUP = { state: "needs_setup", downloadGigabytes: DOWNLOAD, memoryGigabytes: wholeGigabytes(totalmem()) } as const;
 // Python's own text everywhere, logs included: Windows would use its old code page (review, 2026-11-02).
 const UTF8 = { PYTHONUTF8: "1" };
 type SettingUp = Extract<EngineStatus, { state: "setting_up" }>;

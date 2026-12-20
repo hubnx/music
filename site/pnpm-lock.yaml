@@ -8,6 +8,9 @@ importers:
 
   .:
     devDependencies:
+      '@hubnx/web-parts':
+        specifier: github:hubnx/web-parts#09f3f95b565193eda0088d4065bbdd7df677a506
+        version: https://codeload.github.com/hubnx/web-parts/tar.gz/09f3f95b565193eda0088d4065bbdd7df677a506
       '@types/node':
         specifier: 26.6.6
         version: 26.6.6
@@ -34,6 +37,15 @@ importers:
         version: 5.0.5(@types/node@26.6.6)(vite@8.3.5(@types/node@26.6.6))
 
 packages:
+
+  '@hubnx/web-parts@https://codeload.github.com/hubnx/web-parts/tar.gz/09f3f95b565193eda0088d4065bbdd7df677a506':
+    resolution: {gitHosted: true, integrity: sha512-gdLo0W28gDR/S3kKdbqPMp210Fz6Zi9nq3TDK0uQRun6RUd6JSD2cxMajJ0imLGJvcJ/tFxdcq3CxaugaTf2UQ==, tarball: https://codeload.github.com/hubnx/web-parts/tar.gz/09f3f95b565193eda0088d4065bbdd7df677a506}
+    version: 0.2.0
+    peerDependencies:
+      modern-screenshot: 4.7.0
+    peerDependenciesMeta:
+      modern-screenshot:
+        optional: true
 
   '@jridgewell/resolve-uri@3.1.2':
     resolution: {integrity: sha512-bRISgCIjP20/tbWSPWMEi54QVPRZExkuD9lJL+UIxUKtwVJA8wW1Trb1jMs1RFXo1CBTNZ/5hpC9QvmKWdopKw==}
@@ -722,6 +734,8 @@ packages:
     hasBin: true
 
 snapshots:
+
+  '@hubnx/web-parts@https://codeload.github.com/hubnx/web-parts/tar.gz/09f3f95b565193eda0088d4065bbdd7df677a506': {}
 
   '@jridgewell/resolve-uri@3.1.2': {}
 

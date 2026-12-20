@@ -15,14 +15,19 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import type { ExtraNotice, ShippedPackage } from "@hubnx/web-parts/licenses";
+import { runnerImport } from "vite";
 import type { MissingNotices } from "../electron/python-notices.ts";
-import { type ExtraNotice, refuseCopyleft, renderLicenses, type ShippedPackage, shippedPackages } from "./licenses/licenses.ts";
+
+// Node won't strip types from TypeScript in node_modules. Use Vite's runner as the build configs do.
+type Licenses = typeof import("@hubnx/web-parts/licenses");
+const { module: { refuseCopyleft, renderLicenses, shippedPackages } } = await runnerImport<Licenses>("@hubnx/web-parts/licenses");
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const notices = path.join(app, "build-resources", "notices");
 const read = (...parts: string[]) => readFileSync(path.join(...parts), "utf8");
 
-/** Why each package that isn't permissive may still ship (licenses.ts › refuseCopyleft): written decisions only. */
+/** Why each package that isn't permissive may still ship (@hubnx/web-parts/licenses › refuseCopyleft): written decisions only. */
 const DECISIONS = {
   mediabunny: "MPL-2.0, which applies file by file: its files ship unchanged inside the window's bundle (docs/features/distribution.md › Licenses it carries)",
   "@breezystack/lamejs": "LGPL-3.0: LAME ships as its own unchanged file, loaded at run time, so it can be replaced (vite.config.ts › lameAsItsOwnFile)",

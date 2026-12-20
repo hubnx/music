@@ -68,7 +68,7 @@ interface Stop {
 }
 
 /** Tab from the top until focus comes round again (at most 150 stops), each stop as a screen reader says it. */
-async function tabOrder(page: Page): Promise<Stop[]> {
+async function tabOrder(page: Page, deadline: number): Promise<Stop[]> {
   await page.evaluate(() => {
     (document.activeElement as HTMLElement | null)?.blur();
     document.querySelectorAll("[data-tab-stop]").forEach((element) => element.removeAttribute("data-tab-stop"));
@@ -100,23 +100,62 @@ async function tabOrder(page: Page): Promise<Stop[]> {
     }, press);
     if (!stop || stop.again) break;
     // The snapshot's first line is YAML: a role and name holding ": " come single-quoted, their own quotes doubled.
-    const said = (await page.locator(`[data-tab-stop="${stop.key}"]`).ariaSnapshot().catch(() => "(unreadable)")).split("\n")[0]!
+    const ariaTimeout = Math.max(250, Math.min(3000, deadline - Date.now()));
+    const said = (await page.locator(`[data-tab-stop="${stop.key}"]`).ariaSnapshot({ timeout: ariaTimeout }).catch(() => "(unreadable)")).split("\n")[0]!
       .replace(/^- /, "").replace(/:$/, "").replace(/^'((?:[^']|'')*)'/, (_, inner: string) => inner.replaceAll("''", "'"));
     stops.push({ key: stop.key, said, visible: stop.visible, marked: stop.marked, labelInName: stop.labelInName, inDialog: stop.inDialog });
+    if (said === "(unreadable)" && Date.now() >= deadline) break;
   }
   return stops;
+}
+
+const TAB_WALK_TIMEOUT_MS = 20_000;
+
+/** Walks the Tab order again on fresh stops if a redraw made a stop unreadable, until every stop reads or the
+ * deadline expires. */
+async function readableTabOrder(page: Page, screen: string, timeoutMs = TAB_WALK_TIMEOUT_MS): Promise<{ stops: Stop[]; attempts: number; elapsedMs: number }> {
+  const started = Date.now();
+  const deadline = started + timeoutMs;
+  let attempts = 0;
+  let stops: Stop[] = [];
+  while (true) {
+    attempts++;
+    stops = await tabOrder(page, deadline);
+    const unreadable = stops.filter((stop) => stop.said === "(unreadable)");
+    if (unreadable.length === 0 || Date.now() >= deadline) {
+      return { stops, attempts, elapsedMs: Date.now() - started };
+    }
+    const paintBudget = Math.max(50, deadline - Date.now());
+    await page.evaluate(({ budget, screenName, attempt, unreadableCount, totalStops }) => new Promise<void>((resolve, reject) => {
+      let frames = 0;
+      let rafId = 0;
+      const timer = setTimeout(() => {
+        cancelAnimationFrame(rafId);
+        reject(new Error(
+          `${screenName}: paint wait timed out after ${budget} ms before retrying Tab order `
+          + `(saw ${frames}/2 frames, visibility=${document.visibilityState}, `
+          + `${unreadableCount}/${totalStops} stops unreadable on attempt ${attempt})`,
+        ));
+      }, budget);
+      rafId = requestAnimationFrame(() => {
+        frames = 1;
+        rafId = requestAnimationFrame(() => {
+          clearTimeout(timer);
+          resolve();
+        });
+      });
+    }), { budget: paintBudget, screenName: screen, attempt: attempts, unreadableCount: unreadable.length, totalStops: stops.length });
+  }
 }
 
 /** One screen or dialog, as a screen reader meets it. */
 async function audit(page: Page, screen: string): Promise<void> {
   const missing = await unnamed(page);
   check(missing.length === 0, `${screen}: every control and picture has a name${missing.length ? ` (unnamed: ${missing.join(", ")})` : ""}`);
-  let stops = await tabOrder(page);
-  // A stop redrawn under the walk (a take's hearing arriving) can't be read: walked again once the screen has settled.
-  if (stops.some((stop) => stop.said === "(unreadable)")) {
-    await page.waitForTimeout(3000);
-    stops = await tabOrder(page);
-  }
+  const { stops, attempts, elapsedMs } = await readableTabOrder(page, screen);
+  const unreadable = stops.filter((stop) => stop.said === "(unreadable)");
+  check(unreadable.length === 0,
+    `${screen}: every Tab stop could be read${unreadable.length ? ` (${unreadable.length} still unreadable after ${attempts} walks in ${(elapsedMs / 1000).toFixed(1)} s)` : ""}`);
   check(stops.length > 0, `${screen}: Tab reaches its controls (${stops.length})`);
   const hidden = stops.filter((stop) => !stop.visible);
   check(hidden.length === 0, `${screen}: Tab never lands on something hidden${hidden.length ? ` (${hidden.map((stop) => stop.said).join("; ")})` : ""}`);

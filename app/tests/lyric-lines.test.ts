@@ -160,3 +160,8 @@ it("a line of vocables alone, its letters drawn out or not, is never marked as s
   expect(heardSkipped({ text: "Rain on the window", sung: 0, passes: [] })).toBe(true);
   expect(heardSkipped({ text: "Rain on the window", sung: 1, passes: [{ start: 3, end: 5 }] })).toBe(false);
 });
+
+it("uses the hearing's flag even when the line reads differently", () => {
+  expect(heardSkipped({ text: "Ee-ya ee-ya", sung: 0, passes: [], checkable: true })).toBe(true);
+  expect(heardSkipped({ text: "Rain on the window", sung: 0, passes: [], checkable: false })).toBe(false);
+});

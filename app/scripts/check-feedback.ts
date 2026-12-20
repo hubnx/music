@@ -36,6 +36,10 @@ function check(passed: boolean, what: string): void {
 const accepted = await post(feedbackBody(report, system));
 check(accepted.status === 200 && JSON.stringify(accepted.answer) === JSON.stringify({ sent: false, dryRun: true }),
   `a report as the app sends it passes, sending nothing: ${accepted.status} ${JSON.stringify(accepted.answer)}`);
+const screenshot = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+const pictured = await post(feedbackBody({ ...report, screenshot }, system));
+check(pictured.status === 200 && JSON.stringify(pictured.answer) === JSON.stringify({ sent: false, dryRun: true }),
+  "a report with a synthetic one-pixel PNG passes, sending nothing");
 // The longest details the app sends: the facts, then log lines up to the limit (feedback.ts › detailsWithLogs).
 const logLine = "2026-11-16T10:00:00.000Z update_check_failed Error: net::ERR_INTERNET_DISCONNECTED";
 const longest = `${report.details}\n\n--- app.log, its last lines ---\n`.padEnd(FEEDBACK_LIMITS.longestDetails, `${logLine}\n`);

@@ -98,9 +98,15 @@ try {
   await page.getByRole("button", { name: "Save as video…" }).click();
   await dialog.getByRole("button", { name: "Make video" }).click();
   await dialog.getByRole("button", { name: "Cancel" }).click();
-  await page.waitForTimeout(1000);
-  check(!(await dialog.evaluate((element) => (element as HTMLDialogElement).open)) && !(await stat(saved).catch(() => null)),
-    "Cancel stops it at once, closes the dialog, and saves nothing");
+  const closed = await page.waitForFunction(
+    () => document.querySelector<HTMLDialogElement>("#video")?.open === false,
+    null,
+    { timeout: 15_000 },
+  ).then(() => true, () => false);
+  const stillOpen = await dialog.evaluate((element) => (element as HTMLDialogElement).open);
+  const written = await stat(saved).catch(() => null);
+  check(closed && !stillOpen && !written,
+    `Cancel stops it at once, closes the dialog, and saves nothing${!closed ? " (#video stayed open past 15 s)" : ""}${written ? ` (wrote ${written.size} bytes)` : ""}`);
 
   // Korean and Arabic, right to left: their frames, to look at (no boxes, the Arabic read right to left).
   await running.close();

@@ -5,8 +5,9 @@
 import { APP_NAME, WEBSITE_PAGES } from "./shared/app-api.ts";
 import type { RedoMode, RestyleStrength } from "./shared/engine-protocol.ts";
 
-const isMac = navigator.userAgent.includes("Macintosh");
-const isWindows = navigator.userAgent.includes("Windows");
+const userAgent = typeof navigator === "object" && navigator !== null && typeof navigator.userAgent === "string" ? navigator.userAgent : "";
+const isMac = userAgent.includes("Macintosh");
+const isWindows = userAgent.includes("Windows");
 
 /** Restyle (docs/features/takes-and-editing.md): a take made again in another style, how far in three steps. */
 const restyleWords = {
@@ -513,6 +514,16 @@ export const words = {
     thanks: `Thanks: your numbers help make ${APP_NAME} better.`,
     sentOn: (when: Date) => `Your numbers were sent on ${when.toLocaleDateString(undefined, { month: "long", day: "numeric" })}.`,
   },
+  // Pre-setup computer details in a feedback report (electron/computer-details.ts), shown before sending.
+  computerDetails: {
+    unknownCpu: "unknown CPU",
+    memory: (gigabytes: number) => `${gigabytes} GB memory`,
+    unknownMemory: "unknown memory",
+    freeDisk: (size: string) => `${size} free`,
+    unknownFreeDisk: "unknown free disk",
+    line: (cpu: string, memory: string, freeDisk: string) => `${cpu}, ${memory}, ${freeDisk}`,
+  },
+
   feedbackDialog: {
     heading: "Send feedback",
     intro: `It goes to the people who make ${APP_NAME}, at Hub Nexus.`,
@@ -522,7 +533,10 @@ export const words = {
     messageLabel: "Your message",
     emailLabel: "Your email, if you'd like an answer",
     includeDetails: "Include details about this computer and the app's logs",
-    detailsHint: "Sent only if ticked, exactly as shown. Never your songs, lyrics or descriptions.",
+    detailsHint: "Sent only if ticked, exactly as shown, without the log lines that name your songs or hold their lyrics or descriptions.",
+    includePicture: "Include this picture of the window",
+    pictureAlt: "Enlarge the picture of the window taken before this form opened",
+    pictureWarning: "This picture can show song titles, lyrics and other private text.",
     send: "Send",
     sending: "Sending…",
     cancel: "Cancel",

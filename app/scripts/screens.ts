@@ -14,6 +14,7 @@ import { _electron as electron, type ElectronApplication, type Locator, type Pag
 import { readFileSync } from "node:fs";
 import { CHANNELS, OPEN_SOURCE_VERSION } from "../src/shared/app-api.ts";
 import { compareVersions } from "../src/shared/release-notes.ts";
+import { words } from "../src/words.ts";
 import { appFolder, electronEnvironment, electronProgram, watchFrontmost } from "./start.ts";
 // Behind whatever the developer is doing: fails loudly if the app in front changed (start.ts › watchFrontmost).
 const stillBehind = watchFrontmost();
@@ -77,17 +78,34 @@ if (runs("setup")) {
   await page.getByRole("button", { name: "Set up" }).waitFor();
   await shoot(running, page, "1-setup");
   await page.getByRole("button", { name: "Set up" }).click();
-  await page.locator(".setup h1").filter({ hasText: /didn't finish|Set up once/ }).waitFor();
+  await page.locator(".setup h1").filter({ hasText: /didn't finish|Set up once|can't make songs yet/ }).waitFor();
   await page.waitForTimeout(3000); // install.py checks the computer first
   await shoot(running, page, "2-setup-after");
-  // A setup that stopped offers its log: the form opens with it ticked and shown, the message begun. This Mac's
+  // A setup that stopped offers its log: the form opens with it checked and shown, the message begun. This Mac's
   // stops at its refusal, within the three minutes check-package.ts allows it; a computer that can go on goes on.
-  const sendLog = page.getByRole("button", { name: "Send the log" });
+  const sendLog = page.getByRole("button", { name: words.setUp.sendLog });
   if (await sendLog.waitFor({ timeout: 180_000 }).then(() => true, () => false)) {
     await shoot(running, page, "2a-setup-stopped");
     await sendLog.click();
-    await page.locator(".feedback-details").filter({ hasText: /install\.log/ }).waitFor();
+    const dialog = page.locator("#feedback");
+    const details = dialog.locator(".feedback-details");
+    const include = dialog.locator("#feedback-details");
+    const sendButton = dialog.getByRole("button", { name: words.feedbackDialog.send, exact: true });
+    await details.filter({ hasText: /install\.log/ }).waitFor();
+    await sendButton.waitFor();
+    const preview = (await details.innerText()).trim();
+    const computerLine = new RegExp(`^Computer: .+, (?:\\d+ GB memory|${words.computerDetails.unknownMemory}), (?:\\d+\\.\\d+ GB free|${words.computerDetails.unknownFreeDisk})$`, "m");
+    if (/^Computer: not known yet$/m.test(preview) || !computerLine.test(preview) || !/^Song engine: stopped \(/m.test(preview)) {
+      throw new Error(`stopped setup preview missed local computer details:\n${preview}`);
+    }
+    if (!(await include.isChecked())) throw new Error("stopped setup feedback opened without details checked");
     await shoot(running, page, "2b-setup-send-log");
+    await include.uncheck();
+    await details.waitFor({ state: "hidden" });
+    if (await include.isChecked()) throw new Error("stopped setup feedback kept details checked after uncheck");
+    if (!(await sendButton.isEnabled())) throw new Error("stopped setup feedback must not press Send");
+    await dialog.getByRole("button", { name: words.feedbackDialog.cancel, exact: true }).click();
+    await dialog.waitFor({ state: "hidden" });
   }
   await running.close();
 }

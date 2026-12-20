@@ -3,7 +3,7 @@
  */
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, powerSaveBlocker, protocol, shell } from "electron";
 import path from "node:path";
-import { APP_NAME, CHANNELS, FEEDBACK_LIMITS, FEEDBACK_URL, SAVE_FORMATS, WEBSITE_PAGES, anotherTakeOf, type BestTakeCounts, type CheckIn, type FailureCounts, type LineFixCounts, type PhoneCounts, type VideoCounts, type EngineStatus, type FeedbackDraft, type FeedbackResult, type FirstWeekNumbers, type SaveFormat, type SongProgress, type SongRequest, type WebsitePage } from "../src/shared/app-api.ts";
+import { APP_NAME, CHANNELS, FEEDBACK_URL, SAVE_FORMATS, WEBSITE_PAGES, anotherTakeOf, type BestTakeCounts, type CheckIn, type FailureCounts, type LineFixCounts, type PhoneCounts, type VideoCounts, type EngineStatus, type FeedbackResult, type FirstWeekNumbers, type SaveFormat, type SongProgress, type SongRequest, type WebsitePage } from "../src/shared/app-api.ts";
 import { LONGEST_STYLE_CHARACTERS, RESTYLE_STRENGTHS, type RestyleStrength, type SongText } from "../src/shared/engine-protocol.ts";
 import { RELEASE_NOTES, whatsNewOnOpen } from "../src/shared/release-notes.ts";
 import { writeFile } from "node:fs/promises";
@@ -13,7 +13,9 @@ import { logError, startAppLog } from "./app-log.ts";
 import { resolvePaths } from "./paths.ts";
 import { handlePhone } from "./phone-sharing.ts";
 import { offerApplicationsFolder } from "./applications-folder.ts";
+import { computerForFeedback, computerName } from "./computer-details.ts";
 import { graphicsDevices, graphicsLine } from "./graphics.ts";
+import { feedbackHandlers } from "./feedback-handlers.ts";
 import { appCopy, bestTakeLine, detailsWithLogs, failuresLine, feedbackDetails, lineFixLine, numbersMessage, phoneLine, videosLine, sendFeedback, songTimeLine, type FeedbackSystem } from "./feedback.ts";
 import { fixableLine } from "../src/shared/sung-elsewhere.ts";
 import { checkInDue, firstWeekLine, startedWeek, withTake } from "./first-week.ts";
@@ -355,7 +357,7 @@ async function start(): Promise<void> {
     const details = feedbackDetails({
       system,
       copy: appCopy(process),
-      computer: status.state === "ready" ? computerName(status) : null,
+      computer: await computerForFeedback(status, paths.data),
       graphics: await app.getGPUInfo("basic").then((info) => graphicsLine(graphicsDevices(info)), (error: unknown) => {
         logError("graphics_unreadable", error);
         return "not readable";
@@ -396,10 +398,6 @@ async function start(): Promise<void> {
     if (result === "sent") await saveSettings({ numbersSentAt: new Date().toISOString() });
     return result;
   });
-  ipcMain.handle(CHANNELS.sendFeedback, (_event, draft: unknown) => {
-    if (!isFeedbackDraft(draft)) throw new Error("not feedback");
-    return sendFeedback({ ...draft, locale: app.getLocale() }, system, feedbackUrl);
-  });
   ipcMain.handle(CHANNELS.openWebsite, (_event, page: WebsitePage) => {
     if (!Object.hasOwn(WEBSITE_PAGES, page)) throw new Error(`not one of the app's pages: ${page}`);
     return shell.openExternal(WEBSITE_PAGES[page]);
@@ -420,6 +418,13 @@ async function start(): Promise<void> {
       nodeIntegration: false,
     },
   });
+  const feedback = feedbackHandlers(window, (report) => sendFeedback({ ...report, locale: app.getLocale() }, system, feedbackUrl));
+  ipcMain.handle(CHANNELS.captureFeedbackPicture, feedback.capture);
+  ipcMain.handle(CHANNELS.releaseFeedbackPicture, feedback.release);
+  ipcMain.handle(CHANNELS.sendFeedback, feedback.send);
+  window.webContents.on("did-navigate", feedback.clear);
+  window.webContents.on("render-process-gone", feedback.clear);
+  window.once("closed", feedback.clear);
   window.once("ready-to-show", () => {
     if (!BEHIND) {
       window?.show();
@@ -459,11 +464,6 @@ async function start(): Promise<void> {
   app.on("will-quit", () => engine.killAll());
 }
 
-/** "Apple M3 Pro, 36 GB": the computer as the engine names it once ready. */
-function computerName(status: Extract<EngineStatus, { state: "ready" }>): string {
-  return `${status.computer.name}, ${status.computer.memory_gb} GB`;
-}
-
 function isSongRequest(value: unknown): value is SongRequest {
   const request = value as Partial<SongRequest> | null;
   return typeof request === "object" && request !== null
@@ -475,17 +475,6 @@ function isSongRequest(value: unknown): value is SongRequest {
     && (request.songKey === null || typeof request.songKey === "string")
     && (request.text === null || isSongText(request.text))
     && (request.nameLine === null || typeof request.nameLine === "string");
-}
-
-function isFeedbackDraft(value: unknown): value is FeedbackDraft {
-  const draft = value as Partial<FeedbackDraft> | null;
-  return typeof draft === "object" && draft !== null
-    && (draft.topic === "feedback" || draft.topic === "song_report")
-    && (draft.kind === null || draft.kind === "problem" || draft.kind === "idea")
-    && typeof draft.message === "string" && draft.message.length <= FEEDBACK_LIMITS.longestMessage
-    && typeof draft.email === "string" && draft.email.length <= FEEDBACK_LIMITS.longestEmail
-    && (draft.details === null || (typeof draft.details === "string" && draft.details.length <= FEEDBACK_LIMITS.longestDetails))
-    && (draft.theme === "light" || draft.theme === "dark");
 }
 
 function isSongText(value: unknown): value is SongText {
